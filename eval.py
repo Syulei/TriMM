@@ -23,6 +23,8 @@ class SegEvaluator(Evaluator):
         img = data['data']
         label = data['label']
         modal_x = data['modal_x']
+
+
         name = data['fn']
         pred = self.sliding_eval_rgbX(img, modal_x, config.eval_crop_size, config.eval_stride_rate, device)
         hist_tmp, labeled_tmp, correct_tmp = hist_info(config.num_classes, pred, label)

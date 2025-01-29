@@ -352,7 +352,7 @@ class RGBXTransformer(nn.Module):
         else:
             raise TypeError('pretrained must be a str or None')
 
-    def forward_features(self, x_rgb, x_e):
+    def forward_features(self, x_rgb, x_e, depth ):
         """
         x_rgb: B x N x H x W
         """

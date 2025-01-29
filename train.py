@@ -13,7 +13,7 @@ from torch.nn.parallel import DistributedDataParallel
 
 from dataloader.dataloader import get_train_loader
 from models.builder import EncoderDecoder as segmodel
-from dataloader.RGBXDataset import RGBXDataset
+from dataloader.RGBXDataset import RGBXDataset, MFDepthDataset
 from dataloader.dataloader import ValPre
 from utils.init_func import init_weight, group_weight
 from utils.lr_policy import WarmUpPolyLR
@@ -47,8 +47,11 @@ with Engine(custom_parser=parser) as engine:
         from configs.config_nyu import config
     elif dataset_name == 'sun':
         from configs.config_sunrgbd import config
+    elif dataset_name == 'MFDepth':
+        from configs.config_MFDepth import config
     else:
         raise ValueError('Not a valid dataset name')
+
 
     print("=======================================")
     print(config.tb_dir)
@@ -63,7 +66,10 @@ with Engine(custom_parser=parser) as engine:
         torch.cuda.manual_seed(seed)
 
     # data loader
-    train_loader, train_sampler = get_train_loader(engine, RGBXDataset, config)
+    if dataset_name == 'MFDepth':
+        train_loader, train_sampler = get_train_loader(engine, MFDepthDataset, config)
+    else:
+        train_loader, train_sampler = get_train_loader(engine, RGBXDataset, config)
 
     if (engine.distributed and (engine.local_rank == 0)) or (not engine.distributed):
         tb_dir = config.tb_dir + '/{}'.format(time.strftime("%b%d_%d-%H-%M", time.localtime()))
@@ -128,12 +134,15 @@ with Engine(custom_parser=parser) as engine:
                     'x_root':config.x_root_folder,
                     'x_format': config.x_format,
                     'x_single_channel': config.x_is_single_channel,
+                    'depth_root': config.depth_root_folder,
+                    'depth_format': config.depth_format,
+                    'depth_single_channel': config.depth_is_single_channel,
                     'class_names': config.class_names,
                     'train_source': config.train_source,
                     'eval_source': config.eval_source,
                     'class_names': config.class_names}
     val_pre = ValPre()
-    val_dataset = RGBXDataset(val_setting, 'val', val_pre)
+    val_dataset = MFDepthDataset(val_setting, 'val', val_pre)
 
     best_mean_iou = 0.0  # Track the best mean IoU for model saving
     best_epoch = 100000  # Track the epoch with the best mean IoU for model saving
@@ -155,13 +164,15 @@ with Engine(custom_parser=parser) as engine:
             imgs = minibatch['data']
             gts = minibatch['label']
             modal_xs = minibatch['modal_x']
+            depth = minibatch['depth']
 
             imgs = imgs.cuda(non_blocking=True)
             gts = gts.cuda(non_blocking=True)
             modal_xs = modal_xs.cuda(non_blocking=True)
+            depth = depth.cuda(non_blocking=True)
 
             aux_rate = 0.2
-            loss = model(imgs, modal_xs, gts)
+            loss = model(imgs, modal_xs, depth, gts  ) ######Loss change!
 
             # reduce the whole loss over multi-gpu
             if engine.distributed:

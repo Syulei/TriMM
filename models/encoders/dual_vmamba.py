@@ -63,6 +63,7 @@ class RGBXTransformer(nn.Module):
             self.patches_resolution = [img_size[0] // patch_size, img_size[1] // patch_size]
             self.absolute_pos_embed = []
             self.absolute_pos_embed_x = []
+            self.absolute_pos_embed_d = []
             for i_layer in range(len(depths)):
                 input_resolution=(self.patches_resolution[0] // (2 ** i_layer),
                                       self.patches_resolution[1] // (2 ** i_layer))
@@ -71,11 +72,14 @@ class RGBXTransformer(nn.Module):
                 trunc_normal_(absolute_pos_embed, std=.02)
                 absolute_pos_embed_x = nn.Parameter(torch.zeros(1, dim, input_resolution[0], input_resolution[1]))
                 trunc_normal_(absolute_pos_embed_x, std=.02)
+                absolute_pos_embed_d = nn.Parameter(torch.zeros(1, dim, input_resolution[0], input_resolution[1]))
+                trunc_normal_(absolute_pos_embed_d, std=.02)
                 
                 self.absolute_pos_embed.append(absolute_pos_embed)
                 self.absolute_pos_embed_x.append(absolute_pos_embed_x)
+                self.absolute_pos_embed_d.append(absolute_pos_embed_d)
 
-    def forward_features(self, x_rgb, x_e):
+    def forward_features(self, x_rgb, x_e, x_d):
         """
         x_rgb: B x C x H x W
         """
@@ -84,21 +88,25 @@ class RGBXTransformer(nn.Module):
         
         outs_rgb = self.vssm(x_rgb) # B x C x H x W
         outs_x = self.vssm(x_e) # B x C x H x W
+        outs_d = self.vssm(x_d)
         
         for i in range(4):
             if self.ape:
                 # this has been discarded
                 out_rgb = self.absolute_pos_embed[i].to(outs_rgb[i].device) + outs_rgb[i]
                 out_x = self.absolute_pos_embed_x[i].to(outs_x[i].device) + outs_x[i]
+                out_d = self.absolute_pos_embed_d[i].to(outs_d[i].device) + outs_d[i]
             else:
                 out_rgb = outs_rgb[i]
                 out_x = outs_x[i]
+                out_d = outs_d[i]
             # cross attention
             cma = True
             cam = True
             if cma and cam:
-                cross_rgb, cross_x = self.cross_mamba[i](out_rgb.permute(0, 2, 3, 1).contiguous(), out_x.permute(0, 2, 3, 1).contiguous()) # B x H x W x C
-                x_fuse = self.channel_attn_mamba[i](cross_rgb, cross_x).permute(0, 3, 1, 2).contiguous()
+                cross_rgb, cross_x, cross_d = self.cross_mamba[i](out_rgb.permute(0, 2, 3, 1).contiguous(),
+                                                                  out_x.permute(0, 2, 3, 1).contiguous(), out_d.permute(0, 2, 3, 1).contiguous()) # B x H x W x C
+                x_fuse = self.channel_attn_mamba[i](cross_rgb, cross_x, cross_d).permute(0, 3, 1, 2).contiguous()
             elif cam and not cma:
                 x_fuse = self.channel_attn_mamba[i](out_rgb.permute(0, 2, 3, 1).contiguous(), out_x.permute(0, 2, 3, 1).contiguous()).permute(0, 3, 1, 2).contiguous()
             elif not cam and not cma:
@@ -106,8 +114,8 @@ class RGBXTransformer(nn.Module):
             outs_fused.append(x_fuse)        
         return outs_fused
 
-    def forward(self, x_rgb, x_e):
-        out = self.forward_features(x_rgb, x_e)
+    def forward(self, x_rgb, x_e, x_d):
+        out = self.forward_features(x_rgb, x_e, x_d)
         return out
 
 class vssm_tiny(RGBXTransformer):

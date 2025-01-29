@@ -53,6 +53,7 @@ class EncoderDecoder(nn.Module):
             self.backbone = backbone(norm_fuse=norm_layer)
         elif cfg.backbone == 'sigma_tiny':
             logger.info('Using backbone: V-MAMBA')
+            print('Using backbone: V-MAMBA')
             self.channels = [96, 192, 384, 768]
             from .encoders.dual_vmamba import vssm_tiny as backbone
             self.backbone = backbone()
@@ -125,12 +126,12 @@ class EncoderDecoder(nn.Module):
                 self.norm_layer, cfg.bn_eps, cfg.bn_momentum,
                 mode='fan_in', nonlinearity='relu')
 
-    def encode_decode(self, rgb, modal_x):
+    def encode_decode(self, rgb, modal_x, depth                       ):
         """Encode images with backbone and decode into a semantic segmentation
         map of the same size as input."""
         if not self.deep_supervision:
             orisize = rgb.shape
-            x = self.backbone(rgb, modal_x)
+            x = self.backbone(rgb, modal_x, depth)
             out = self.decode_head.forward(x)
             out = F.interpolate(out, size=orisize[2:], mode='bilinear', align_corners=False)
             if self.aux_head:
@@ -139,16 +140,16 @@ class EncoderDecoder(nn.Module):
                 return out, aux_fm
             return out
         else:
-            x = self.backbone(rgb, modal_x)
+            x = self.backbone(rgb, modal_x, depth)
             x_last, x_output_0, x_output_1, x_output_2 = self.decode_head.forward(x)
             return x_last, x_output_0, x_output_1, x_output_2
 
-    def forward(self, rgb, modal_x, label=None):
+    def forward(self, rgb, modal_x, depth, label=None ):
         if not self.deep_supervision:
             if self.aux_head:
-                out, aux_fm = self.encode_decode(rgb, modal_x)
+                out, aux_fm = self.encode_decode(rgb, modal_x, depth)
             else:
-                out = self.encode_decode(rgb, modal_x)
+                out = self.encode_decode(rgb, modal_x, depth)
             if label is not None:
                 loss = self.criterion(out, label.long())
                 if self.aux_head:
@@ -156,7 +157,7 @@ class EncoderDecoder(nn.Module):
                 return loss
             return out
         else:
-            x_last, x_output_0, x_output_1, x_output_2 = self.encode_decode(rgb, modal_x)
+            x_last, x_output_0, x_output_1, x_output_2 = self.encode_decode(rgb, modal_x, depth)
             if label is not None:
                 loss = self.criterion(x_last, label.long())
                 loss += self.criterion(x_output_0, label.long())
