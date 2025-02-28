@@ -55,7 +55,7 @@ class EncoderDecoder(nn.Module):
             logger.info('Using backbone: V-MAMBA')
             print('Using backbone: V-MAMBA')
             self.channels = [96, 192, 384, 768]
-            from .encoders.dual_vmamba import vssm_tiny as backbone
+            from .encoders.tri_mamba import vssm_tiny as backbone
             self.backbone = backbone()
         elif cfg.backbone == 'sigma_small':
             logger.info('Using backbone: V-MAMBA')

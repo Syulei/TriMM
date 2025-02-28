@@ -4,6 +4,8 @@ import torch.nn.functional as F
 from functools import partial
 
 from timm.models.layers import DropPath, to_2tuple, trunc_normal_
+
+from .Wmamba.WavMamba import WavMamba
 from ..net_utils import FeatureFusionModule as FFM
 from ..net_utils import FeatureRectifyModule as FRM
 import math
@@ -57,6 +59,12 @@ class RGBXTransformer(nn.Module):
                 d_state=4,
             ) for i in range(4)
         )
+
+        self.wavmamba = nn.ModuleList(
+            WavMamba(hidden_dim=dims * (2 ** i),
+
+                     ) for i in range(4)
+        )
         
         # absolute position embedding
         if self.ape:
@@ -89,6 +97,7 @@ class RGBXTransformer(nn.Module):
         outs_rgb = self.vssm(x_rgb) # B x C x H x W
         outs_x = self.vssm(x_e) # B x C x H x W
         outs_d = self.vssm(x_d)
+        outs_x = self.wavmamba(x_e)
         
         for i in range(4):
             if self.ape:
@@ -106,11 +115,13 @@ class RGBXTransformer(nn.Module):
             if cma and cam:
                 cross_rgb, cross_x, cross_d = self.cross_mamba[i](out_rgb.permute(0, 2, 3, 1).contiguous(),
                                                                   out_x.permute(0, 2, 3, 1).contiguous(), out_d.permute(0, 2, 3, 1).contiguous()) # B x H x W x C
+
+
                 x_fuse = self.channel_attn_mamba[i](cross_rgb, cross_x, cross_d).permute(0, 3, 1, 2).contiguous()
-            elif cam and not cma:
-                x_fuse = self.channel_attn_mamba[i](out_rgb.permute(0, 2, 3, 1).contiguous(), out_x.permute(0, 2, 3, 1).contiguous()).permute(0, 3, 1, 2).contiguous()
-            elif not cam and not cma:
-                x_fuse = (out_rgb + out_x)
+            # elif cam and not cma:
+            #     x_fuse = self.channel_attn_mamba[i](out_rgb.permute(0, 2, 3, 1).contiguous(), out_x.permute(0, 2, 3, 1).contiguous()).permute(0, 3, 1, 2).contiguous()
+            # elif not cam and not cma:
+            #     x_fuse = (out_rgb + out_x)
             outs_fused.append(x_fuse)        
         return outs_fused
 
@@ -123,7 +134,7 @@ class vssm_tiny(RGBXTransformer):
         super(vssm_tiny, self).__init__(
             depths=[2, 2, 9, 2], 
             dims=96,
-            pretrained='pretrained/vmamba/vssmtiny_dp01_ckpt_epoch_292.pth',
+            pretrained='pretrained/vmamba/upernet_vssm_4xb4-160k_ade20k-512x512_tiny_s_iter_160000.pth',
             mlp_ratio=0.0,
             downsample_version='v1',
             drop_path_rate=0.2,

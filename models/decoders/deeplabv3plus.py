@@ -4,7 +4,8 @@ import torch.nn.functional as F
 
 
 class DeepLabV3Plus(nn.Module):
-    def __init__(self, in_channels=[256, 512, 1024, 2048], num_classes=40, norm_layer=nn.BatchNorm2d):
+    def __init__(self, in_channels=[256, 512, 1024, 2048], num_classes=40, norm_layer=nn.BatchNorm2d, use_checkpoint=False,
+                 deep_supervision=False,):
         super(DeepLabV3Plus, self).__init__()
         self.num_classes = num_classes
         
@@ -24,6 +25,8 @@ class DeepLabV3Plus(nn.Module):
                         #nn.ReLU(inplace=True),
                         nn.Dropout(0.1),
                         nn.Conv2d(256, num_classes, 1))
+
+        self.deep_supervision = deep_supervision
 
     def forward(self, inputs):
         c1, _, _, c4 = inputs

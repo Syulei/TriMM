@@ -65,7 +65,7 @@ class Engine(object):
 
     def inject_default_parser(self):
         p = self.parser
-        p.add_argument('-d', '--devices', default='',
+        p.add_argument('-d', '--devices', default='0',
                        help='set data parallel training')
         p.add_argument('-c', '--continue', type=extant_file,
                        metavar="FILE",
@@ -74,10 +74,10 @@ class Engine(object):
         p.add_argument('--local-rank', default=0, type=int,
                        help='process rank on node')
         p.add_argument('-p', '--port', type=str,
-                       default='16005',
+                       default='29501',
                        dest="port",
                        help='port for init_process_group')
-        p.add_argument('--dataset_name', '-n', default='mfnet', type=str)
+        p.add_argument('--dataset_name', '-n', default='MFDepth', type=str)
 
     def register_state(self, **kwargs):
         self.state.register(**kwargs)
