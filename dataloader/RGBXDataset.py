@@ -146,6 +146,7 @@ class MFDepthDataset(data.Dataset):
         self._depth_single_channel = setting['depth_single_channel']
         self._train_source = setting['train_source']
         self._eval_source = setting['eval_source']
+        self._test_source = setting['test_source']
         self.class_names = setting['class_names']
         self._file_names = self._get_file_names(split_name)
         self._file_length = file_length
@@ -188,7 +189,7 @@ class MFDepthDataset(data.Dataset):
         if self.preprocess is not None:
             rgb, gt, x, depth = self.preprocess(rgb, gt, x, depth)
 
-        if self._split_name == 'train':
+        if self._split_name == 'train' or 'val' or 'test':
             rgb = torch.from_numpy(np.ascontiguousarray(rgb)).float()
             gt = torch.from_numpy(np.ascontiguousarray(gt)).long()
             x = torch.from_numpy(np.ascontiguousarray(x)).float()
@@ -199,10 +200,12 @@ class MFDepthDataset(data.Dataset):
         return output_dict
 
     def _get_file_names(self, split_name):
-        assert split_name in ['train', 'val']
+        # assert split_name in ['train', 'val']
         source = self._train_source
         if split_name == "val":
             source = self._eval_source
+        if split_name == "test":
+            source = self._test_source
 
         file_names = []
         with open(source) as f:

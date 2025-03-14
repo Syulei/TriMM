@@ -154,7 +154,7 @@ class EncoderDecoder(nn.Module):
                 loss = self.criterion(out, label.long())
                 if self.aux_head:
                     loss += self.aux_rate * self.criterion(aux_fm, label.long())
-                return loss
+                return loss, out
             return out
         else:
             x_last, x_output_0, x_output_1, x_output_2 = self.encode_decode(rgb, modal_x, depth)
@@ -163,7 +163,7 @@ class EncoderDecoder(nn.Module):
                 loss += self.criterion(x_output_0, label.long())
                 loss += self.criterion(x_output_1, label.long())
                 loss += self.criterion(x_output_2, label.long())
-                return loss
+                return loss, x_last
             return x_last
         
     def flops(self, shape=(3, 480, 640)):

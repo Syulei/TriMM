@@ -56,8 +56,22 @@ class TrainPre(object):
         return p_rgb, p_gt, p_modal_x, p_depth
 
 class ValPre(object):
+    def __init__(self, norm_mean, norm_std, config):
+        self.norm_mean = norm_mean
+        self.norm_std = norm_std
+        self.config = config
+
     def __call__(self, rgb, gt, modal_x, depth):
-        return rgb, gt, modal_x, depth
+        rgb = normalize(rgb, self.norm_mean, self.norm_std)
+        modal_x = normalize(modal_x, self.norm_mean, self.norm_std)
+        depth = normalize(depth, self.norm_mean, self.norm_std)
+
+        p_rgb = rgb.transpose(2, 0, 1)
+        p_modal_x = modal_x.transpose(2, 0, 1)
+        p_depth = depth.transpose(2, 0, 1)
+        return p_rgb, gt, p_modal_x, p_depth
+
+
 
 def get_train_loader(engine, dataset, config):
     data_setting = {'rgb_root': config.rgb_root_folder,
@@ -74,6 +88,7 @@ def get_train_loader(engine, dataset, config):
                     'class_names': config.class_names,
                     'train_source': config.train_source,
                     'eval_source': config.eval_source,
+                    'test_source': config.test_source,
                     'class_names': config.class_names}
     train_preprocess = TrainPre(config.norm_mean, config.norm_std, config)
 

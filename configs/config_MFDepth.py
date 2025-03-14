@@ -31,14 +31,16 @@ C.x_root_folder = osp.join(C.dataset_path, 'Modal')
 C.x_format = '.png'
 C.x_is_single_channel = True # True for raw depth, thermal and aolp/dolp(not aolp/dolp tri) input
 C.train_source = osp.join(C.dataset_path, "train2.txt")
-C.eval_source = osp.join(C.dataset_path, "test.txt")
+C.eval_source = osp.join(C.dataset_path, "val.txt")
+C.test_source = osp.join(C.dataset_path, "test.txt")
 C.depth_root_folder = osp.join(C.dataset_path, 'Depth')
 C.depth_format = '.png'
 C.depth_is_single_channel = False
 
 C.is_test = False
-C.num_train_imgs = 1176
-C.num_eval_imgs = 393
+C.num_train_imgs = 2
+C.num_eval_imgs = 2
+C.num_test_imgs = 2
 C.num_classes = 9
 C.class_names =  ['unlabeled', 'car', 'person', 'bike', 'curve', 'car stop', 'guardrail', 'color cone', 'bump']
 
@@ -83,7 +85,7 @@ C.eval_flip = False # True #
 C.eval_crop_size = [480, 640] # [height weight]
 
 """Store Config"""
-C.checkpoint_start_epoch = 50
+C.checkpoint_start_epoch = 1
 C.checkpoint_step = 5
 
 """Path Config"""

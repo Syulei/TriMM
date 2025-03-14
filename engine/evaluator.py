@@ -498,7 +498,7 @@ class Evaluator(object):
 
         return data_output
 
-    def val_func_process_rgbX(self, input_data, input_modal_x, device=None):
+    def val_func_process_rgbX(self, input_data, input_modal_x, input_d, device=None):
         input_data = np.ascontiguousarray(input_data[None, :, :, :], dtype=np.float32)
         input_data = torch.FloatTensor(input_data).cuda(device)
     
@@ -509,7 +509,7 @@ class Evaluator(object):
             self.val_func.eval()
             self.val_func.to(input_data.get_device())
             with torch.no_grad():
-                score = self.val_func(input_data, input_modal_x)
+                score = self.val_func(input_data, input_modal_x, input_d)
                 score = score[0]
                 if self.is_flip:
                     input_data = input_data.flip(-1)
@@ -522,9 +522,10 @@ class Evaluator(object):
         return score
 
     # for rgbd segmentation
-    def process_image_rgbX(self, img, modal_x, crop_size=None):
+    def process_image_rgbX(self, img, modal_x, depth, crop_size=None):
         p_img = img
         p_modal_x = modal_x
+        p_depth = depth
     
         if img.shape[2] < 3:
             im_b = p_img
@@ -534,6 +535,11 @@ class Evaluator(object):
     
         p_img = normalize(p_img, self.norm_mean, self.norm_std)
         if len(modal_x.shape) == 2:
+            p_modal_x = normalize(p_modal_x, 0, 1)
+        else:
+            p_modal_x = normalize(p_modal_x, self.norm_mean, self.norm_std)
+
+        if len(depth.shape) == 2:
             p_modal_x = normalize(p_modal_x, 0, 1)
         else:
             p_modal_x = normalize(p_modal_x, self.norm_mean, self.norm_std)

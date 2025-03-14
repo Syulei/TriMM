@@ -3,6 +3,12 @@ import os
 import sys
 import time
 import argparse
+from datetime import datetime
+import numpy as np
+from sklearn.metrics import confusion_matrix
+from utils.compute_score_testing import compute_results
+
+
 from tqdm import tqdm
 
 import torch
@@ -143,12 +149,15 @@ def train(parser):
                        'class_names': config.class_names,
                        'train_source': config.train_source,
                        'eval_source': config.eval_source,
+                       'test_source': config.test_source,
                        'class_names': config.class_names}
-        val_pre = ValPre()
+        val_pre = ValPre(config=config, norm_mean=config.norm_mean, norm_std=config.norm_std)
         val_dataset = MFDepthDataset(val_setting, 'val', val_pre)
 
         best_mean_iou = 0.0  # Track the best mean IoU for model saving
         best_epoch = 100000  # Track the epoch with the best mean IoU for model saving
+
+        start_datetime = datetime.now().replace(microsecond=0)
 
         for epoch in range(engine.state.epoch, config.nepochs + 1):
             if engine.distributed:
@@ -175,7 +184,7 @@ def train(parser):
                 depth = depth.cuda(non_blocking=True)
 
                 aux_rate = 0.2
-                loss = model(imgs, modal_xs, depth, gts)  ######Loss change!============================================
+                loss, out = model(imgs, modal_xs, depth, gts)  ######Loss change!============================================
 
                 # reduce the whole loss over multi-gpu
                 if engine.distributed:
@@ -228,8 +237,7 @@ def train(parser):
                 if dist.get_rank() == 0:
                     # only test on rank 0, otherwise there would be some synchronization problems
                     # evaluation to decide whether to save the model
-                    if (epoch >= config.checkpoint_start_epoch) and (
-                            epoch - config.checkpoint_start_epoch) % config.checkpoint_step == 0:
+                    if (epoch >= config.checkpoint_start_epoch) :
                         model.eval()
                         with torch.no_grad():
                             all_dev = parse_devices(args.devices)
@@ -260,19 +268,23 @@ def train(parser):
 
                         model.train()
             else:
-                if (epoch >= config.checkpoint_start_epoch) and (
-                        epoch - config.checkpoint_start_epoch) % config.checkpoint_step == 0:
+                if (epoch >= config.checkpoint_start_epoch) :
                     model.eval()
                     with torch.no_grad():
-                        devices_val = [engine.local_rank] if engine.distributed else [0]
-                        segmentor = SegEvaluator(dataset=val_dataset, class_num=config.num_classes,
-                                                 norm_mean=config.norm_mean, norm_std=config.norm_std,
-                                                 network=model, multi_scales=config.eval_scale_array,
-                                                 is_flip=config.eval_flip, devices=[1, 2, 3],
-                                                 verbose=False, config=config,
-                                                 )
-                        _, mean_IoU = segmentor.run(config.checkpoint_dir, str(epoch), config.val_log_file,
-                                                    config.link_val_log_file)
+                        # devices_val = [engine.local_rank] if engine.distributed else [0]
+                        # segmentor = SegEvaluator(dataset=val_dataset, class_num=config.num_classes,
+                        #                          norm_mean=config.norm_mean, norm_std=config.norm_std,
+                        #                          network=model, multi_scales=config.eval_scale_array,
+                        #                          is_flip=config.eval_flip, devices=[0],
+                        #                          verbose=False, config=config,
+                        #                          )
+                        # _, mean_IoU = segmentor.run(config.checkpoint_dir, str(epoch), config.val_log_file,
+                        #                             config.link_val_log_file)
+
+                        mean_IoU = validation(val_dataset=val_dataset,model=model, config=config,
+                                              epoch=epoch, args=args, start_datetime=start_datetime)
+
+
                         print('mean_IoU:', mean_IoU)
 
                         # Determine if the model performance improved
@@ -289,6 +301,113 @@ def train(parser):
                             if os.path.exists(checkpoint_path):
                                 os.remove(checkpoint_path)
                     model.train()
+
+
+                       # 仅在满足 checkpoint 评估条件时进行测试（仅在主进程执行）
+            if ((engine.distributed and dist.get_rank() == 0) or (not engine.distributed)) and \
+               ((epoch >= config.checkpoint_start_epoch) ):
+                # 构造测试数据集及 DataLoader（假设测试数据设置与验证类似，此处 mode 设为 'test'）
+                test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
+                test_loader = torch.utils.data.DataLoader(test_dataset, batch_size=config.batch_size,
+                                                          shuffle=False, num_workers=4)
+                model.eval()
+                conf_total = np.zeros((config.num_classes, config.num_classes))
+                label_list = ['unlabeled', 'car', 'person', 'bike', 'curve', 'car stop', 'guardrail', 'color cone', 'bump']
+                # 使用 config.checkpoint_dir 作为保存结果的目录
+                testing_results_file = os.path.join(config.checkpoint_dir, 'testing_results_file.txt')
+
+                test_batch = iter(test_loader)
+                it = 0
+                with torch.no_grad():
+                    for i in range(len(test_loader)):
+                        minibatch = next(test_batch)
+                        imgs = minibatch['data']
+                        gts = minibatch['label']
+                        modal_xs = minibatch['modal_x']
+                        depth = minibatch['depth']
+
+                        imgs = imgs.cuda(non_blocking=True)
+                        gts = gts.cuda(non_blocking=True)
+                        modal_xs = modal_xs.cuda(non_blocking=True)
+                        depth = depth.cuda(non_blocking=True)
+
+                        loss, logits = model(imgs, modal_xs, depth, gts)
+                        # 将标签和预测展开为 1D 数组
+                        label = gts.cpu().numpy().squeeze().flatten()
+                        prediction = logits.argmax(1).cpu().numpy().squeeze().flatten()
+                        conf = confusion_matrix(y_true=label, y_pred=prediction, labels=list(range(config.num_classes)))
+                        conf_total += conf
+                        it += 1
+
+                        print('Test: %s, epo %s/%s, iter %s/%s, time %s' %
+                              ("Trimamba", epoch, config.nepochs, it, len(test_loader),
+                               datetime.now().replace(microsecond=0)-start_datetime))
+
+                # 计算 precision, recall, IoU（假设 compute_score 返回与 test() 中相同的指标）
+                precision, recall, IoU = compute_results(conf_total)
+                # 若为第一次测试则写入表头
+                if epoch == config.checkpoint_start_epoch:
+                    with open(testing_results_file, 'w') as f:
+                        f.write("# %s, initial lr: %s, batch size: %s, date: %s \n" %
+                                ("Trimamba", args.lr_start, args.batch_size, datetime.date.today()))
+                        f.write("# epoch: unlabeled, car, person, bike, curve, car stop, guardrail, color cone, bump, "
+                                "average(nan_to_num). (Acc %, IoU %)\n")
+                with open(testing_results_file, 'a') as f:
+                    f.write(str(epoch) + ': ')
+                    for i in range(len(precision)):
+                        f.write('%0.4f, %0.4f, ' % (100 * recall[i], 100 * IoU[i]))
+                    f.write('%0.4f, %0.4f\n' % (100 * np.mean(np.nan_to_num(recall)), 100 * np.mean(np.nan_to_num(IoU))))
+                print('saving testing results.')
+                with open(testing_results_file, "r") as file:
+                    tb.add_text('testing_results', file.read().replace('\n', '  \n'), epoch)
+                model.train()
+
+
+def validation(val_dataset, model, config, epoch, args, start_datetime):
+    val_loader = torch.utils.data.DataLoader(val_dataset,
+                                             batch_size=config.batch_size,
+                                             shuffle=False,
+                                             num_workers=1,
+                                             drop_last=True,
+                                             pin_memory=True
+                                             )
+    model.eval()
+    conf_total = np.zeros((config.num_classes, config.num_classes))
+    label_list = ['unlabeled', 'car', 'person', 'bike', 'curve', 'car stop', 'guardrail', 'color cone', 'bump']
+    # 使用 config.checkpoint_dir 作为保存结果的目录
+
+    val_batch = iter(val_loader)
+    it = 0
+    with torch.no_grad():
+        for i in range(len(val_loader)):
+            minibatch = next(val_batch)
+            imgs = minibatch['data']
+            gts = minibatch['label']
+            modal_xs = minibatch['modal_x']
+            depth = minibatch['depth']
+
+            imgs = imgs.cuda(non_blocking=True)
+            gts = gts.cuda(non_blocking=True)
+            modal_xs = modal_xs.cuda(non_blocking=True)
+            depth = depth.cuda(non_blocking=True)
+
+            loss, logits = model(imgs, modal_xs, depth, gts)
+            # 将标签和预测展开为 1D 数组
+            label = gts.cpu().numpy().squeeze().flatten()
+            prediction = logits.argmax(1).cpu().numpy().squeeze().flatten()
+            conf = confusion_matrix(y_true=label, y_pred=prediction, labels=list(range(config.num_classes)))
+            conf_total += conf
+            it += 1
+
+            print('Validation: %s, epo %s/%s, iter %s/%s, time %s' %
+                  ("Trimamba", epoch, config.nepochs, it, len(val_loader),
+                   datetime.now().replace(microsecond=0) - start_datetime))
+
+    # 计算 precision, recall, IoU（假设 compute_score 返回与 test() 中相同的指标）
+    precision, recall, IoU = compute_results(conf_total)
+
+    return np.mean(np.nan_to_num(IoU))
+
 
 def main(parser):
     train(parser=parser)
