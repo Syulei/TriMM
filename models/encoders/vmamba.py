@@ -114,18 +114,19 @@ if True:
         def forward(ctx, x: torch.Tensor):
             B, C, H, W = x.shape
             ctx.shape = (B, C, H, W)
-            xs = x.new_empty((B, 8, C, H * W))
+            # xs = x.new_empty((B, 8, C, H * W))
+            xs = x.new_empty((B, 4, C, H * W))
             xs[:, 0] = x.flatten(2, 3)
             xs[:, 1] = x.transpose(dim0=2, dim1=3).flatten(2, 3)
             xs[:, 2:4] = torch.flip(xs[:, 0:2], dims=[-1])
 
             xs_hw = xs[:, 0]
             xs_wh = xs[:, 1]
-            xs_4 = CrossScan.reorderRow(xs_hw, xs_hw.new_empty(xs_hw.shape), W)
-            xs_5 = CrossScan.reorderRow(xs_wh, xs_wh.new_empty(xs_wh.shape), W)
-            xs[:, 4] = xs_4
-            xs[:, 5] = xs_5
-            xs[:, 6:8] = torch.flip(xs[:, 4:6], dims=[-1])
+            # xs_4 = CrossScan.reorderRow(xs_hw, xs_hw.new_empty(xs_hw.shape), W)
+            # xs_5 = CrossScan.reorderRow(xs_wh, xs_wh.new_empty(xs_wh.shape), W)
+            # xs[:, 4] = xs_4
+            # xs[:, 5] = xs_5
+            # xs[:, 6:8] = torch.flip(xs[:, 4:6], dims=[-1])
 
             return xs
 
@@ -145,17 +146,17 @@ if True:
             # out: (b, k, d, l)
             B, C, H, W = ctx.shape
             L = H * W
-            ys_hw = CrossScan.reverseRow(ys[:, 4], torch.empty(ys[:, 4].shape), W)
-            ys_wh = CrossScan.reverseRow(ys[:, 5], torch.empty(ys[:, 5].shape), W)
-            ys_hwF = CrossScan.reverseRow(torch.flip(ys[:, 6], dims=[-1]), torch.empty(ys[:, 6].shape), W)
-            ys_whF = CrossScan.reverseRow(torch.flip(ys[:, 7], dims=[-1]), torch.empty(ys[:, 7].shape), W)
-            ys_whT = ys_wh.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, L)
-            ys_whFT = ys_whF.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, L)
+            # ys_hw = CrossScan.reverseRow(ys[:, 4], torch.empty(ys[:, 4].shape), W)
+            # ys_wh = CrossScan.reverseRow(ys[:, 5], torch.empty(ys[:, 5].shape), W)
+            # ys_hwF = CrossScan.reverseRow(torch.flip(ys[:, 6], dims=[-1]), torch.empty(ys[:, 6].shape), W)
+            # ys_whF = CrossScan.reverseRow(torch.flip(ys[:, 7], dims=[-1]), torch.empty(ys[:, 7].shape), W)
+            # ys_whT = ys_wh.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, L)
+            # ys_whFT = ys_whF.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, L)
 
             ys = ys[:, 0:2] + ys[:, 2:4].flip(dims=[-1]).view(B, 2, -1, L)
 
             y = ys[:, 0] + ys[:, 1].view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, L)
-            y = y + ys_hw + ys_hwF + ys_whT + ys_whFT
+            # y = y + ys_hw + ys_hwF + ys_whT + ys_whFT
 
             return y.view(B, -1, H, W)
 
@@ -166,17 +167,17 @@ if True:
             ctx.shape = (H, W)
             ys = ys.view(B, K, D, -1)
 
-            ys_hw = CrossScan.reverseRow(ys[:, 4], torch.empty(ys[:, 4].shape), W)
-            ys_wh = CrossScan.reverseRow(ys[:, 5], torch.empty(ys[:, 5].shape), W)
-            ys_hwF = CrossScan.reverseRow(torch.flip(ys[:, 6], dims=[-1]), torch.empty(ys[:, 6].shape), W)
-            ys_whF = CrossScan.reverseRow(torch.flip(ys[:, 7], dims=[-1]), torch.empty(ys[:, 7].shape), W)
-            ys_whT = ys_wh.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, H*W)
-            ys_whFT = ys_whF.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, H*W)
+            # ys_hw = CrossScan.reverseRow(ys[:, 4], torch.empty(ys[:, 4].shape), W)
+            # ys_wh = CrossScan.reverseRow(ys[:, 5], torch.empty(ys[:, 5].shape), W)
+            # ys_hwF = CrossScan.reverseRow(torch.flip(ys[:, 6], dims=[-1]), torch.empty(ys[:, 6].shape), W)
+            # ys_whF = CrossScan.reverseRow(torch.flip(ys[:, 7], dims=[-1]), torch.empty(ys[:, 7].shape), W)
+            # ys_whT = ys_wh.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, H*W)
+            # ys_whFT = ys_whF.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, H*W)
 
             ys = ys[:, 0:2] + ys[:, 2:4].flip(dims=[-1]).view(B, 2, D, -1)
 
             y = ys[:, 0] + ys[:, 1].view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, D, -1)
-            y = y + ys_hw + ys_hwF + ys_whT + ys_whFT
+            # y = y + ys_hw + ys_hwF + ys_whT + ys_whFT
 
             return y
         
@@ -188,7 +189,8 @@ if True:
             # print(ctx.shape)
             H, W = ctx.shape
             B, C, L = x.shape
-            xs = x.new_empty((B, 8, C, L))
+            # xs = x.new_empty((B, 8, C, L))
+            xs = x.new_empty((B, 4, C, L))
             xs[:, 0] = x
             xs[:, 1] = x.view(B, C, H, W).transpose(dim0=2, dim1=3).flatten(2, 3)
             xs[:, 2:4] = torch.flip(xs[:, 0:2], dims=[-1])
@@ -198,10 +200,11 @@ if True:
             xs_wh = xs[:, 1]
             xs_4 = CrossScan.reorderRow(xs_hw, xs_hw.new_empty(xs_hw.shape), W)
             xs_5 = CrossScan.reorderRow(xs_wh, xs_wh.new_empty(xs_wh.shape), W)
-            xs[:, 4] = xs_4
-            xs[:, 5] = xs_5
-            xs[:, 6:8] = torch.flip(xs[:, 4:6], dims=[-1])
-            xs = xs.view(B, 8, C, H, W)
+            # xs[:, 4] = xs_4
+            # xs[:, 5] = xs_5
+            # xs[:, 6:8] = torch.flip(xs[:, 4:6], dims=[-1])
+            # xs = xs.view(B, 8, C, H, W)
+            xs = xs.view(B, 4, C, H, W)
 
             return xs, None, None
 
@@ -806,7 +809,7 @@ class SS2D(nn.Module):
             self.act = nn.SiLU()
 
         # x proj; dt proj ============================
-        self.K = 8 if not (self.forward_core == self.forward_corev1_share_ssm) else 1
+        self.K = 4 if not (self.forward_core == self.forward_corev1_share_ssm) else 1
         # VMamaba set K=4, while original SSM set K=1
         if self.forward_core == self.forward_corev0:
             self.K = 1
