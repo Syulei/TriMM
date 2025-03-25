@@ -10,11 +10,13 @@ def parse_args():
     # parser.add_argument("-d", type=int, default=0, help="Device ID")
     # parser.add_argument("-n", type=str, default="MFDepth", help="Experiment name")
     # parser.add_argument("dataset_name", type=str, default="MFDepth")
+    parser.add_argument("--continue-fpath", dest="continue_fpath", default="log_final/log_mfnet/log_MFDepth_sigma_tiny_cromb_conmb_cvssdecoder/checkpoint/epoch-3.pth")
+
     return parser
 
 def main():
     parser = parse_args()
-    os.environ["CUDA_VISIBLE_DEVICES"] = "0,1,2,3,4,5,6,7"
+    # os.environ["CUDA_VISIBLE_DEVICES"] = "0,1,2,3,4,5,6,7"
     # torchrun_cmd = (
     #     f"torchrun --nproc_per_node=1 train.py -p {args.p} -d {args.d} -n {args.n}"
     # )

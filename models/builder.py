@@ -111,7 +111,8 @@ class EncoderDecoder(nn.Module):
         self.criterion = criterion
         if self.criterion:
             self.init_weights(cfg, pretrained=cfg.pretrained_model)
-    
+
+    ## Init weight from pretrained argument by this method
     def init_weights(self, cfg, pretrained=None):
         if pretrained:
             if cfg.backbone != 'vmamba':

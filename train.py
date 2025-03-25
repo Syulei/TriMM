@@ -349,7 +349,7 @@ def train(parser):
                 if epoch == config.checkpoint_start_epoch:
                     with open(testing_results_file, 'w') as f:
                         f.write("# %s, initial lr: %s, batch size: %s, date: %s \n" %
-                                ("Trimamba", args.lr_start, args.batch_size, datetime.date.today()))
+                                ("Trimamba", config.lr, config.batch_size, datetime.now().replace(microsecond=0)))
                         f.write("# epoch: unlabeled, car, person, bike, curve, car stop, guardrail, color cone, bump, "
                                 "average(nan_to_num). (Acc %, IoU %)\n")
                 with open(testing_results_file, 'a') as f:

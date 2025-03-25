@@ -19,7 +19,7 @@ C.abs_dir = osp.realpath(".")
 # Dataset config
 """Dataset Path"""
 C.dataset_name = 'MFDepth'
-C.dataset_path = osp.join(C.root_dir, 'datasets', 'MFDepth')
+C.dataset_path = osp.join(C.root_dir, 'datasets', 'MFDepth', 'Test_MFDepth')
 C.rgb_root_folder = osp.join(C.dataset_path, 'RGB')
 C.rgb_format = '.png'
 C.gt_root_folder = osp.join(C.dataset_path, 'Label')
@@ -86,7 +86,7 @@ C.eval_crop_size = [480, 640] # [height weight]
 
 """Store Config"""
 C.checkpoint_start_epoch = 1
-C.checkpoint_step = 5
+C.checkpoint_step = 3
 
 """Path Config"""
 def add_path(path):
