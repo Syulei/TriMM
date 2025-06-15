@@ -5,7 +5,8 @@ import time
 import argparse
 from datetime import datetime
 import numpy as np
-from sklearn.metrics import confusion_matrix
+from matplotlib.rcsetup import validate_dashlist
+from sklearn.metrics import confusion_matrix, label_ranking_loss
 from utils.compute_score_testing import compute_results
 
 
@@ -19,7 +20,8 @@ from torch.nn.parallel import DistributedDataParallel
 
 from dataloader.dataloader import get_train_loader
 from models.builder import EncoderDecoder as segmodel
-from dataloader.RGBXDataset import RGBXDataset, MFDepthDataset
+from dataloader.RGBXDataset import RGBXDataset, MFDepthDataset, KPDepthDataset, FMBDepthDataset
+from dataloader.RGBXMultiScaleFilter import MFDepthMultiScaleFilter
 from dataloader.dataloader import ValPre
 from utils.init_func import init_weight, group_weight
 from utils.lr_policy import WarmUpPolyLR
@@ -57,6 +59,10 @@ def train(parser):
             from configs.config_sunrgbd import config
         elif dataset_name == 'MFDepth':
             from configs.config_MFDepth import config
+        elif dataset_name == 'KPDepth':
+            from configs.config_KPDepth import config
+        elif dataset_name == 'FMBDepth':
+            from configs.config_FMBDepth import config
         else:
             raise ValueError('Not a valid dataset name')
 
@@ -74,7 +80,18 @@ def train(parser):
 
         # data loader
         if dataset_name == 'MFDepth':
-            train_loader, train_sampler = get_train_loader(engine, MFDepthDataset, config)
+            # train_loader, train_sampler = get_train_loader(engine, MFDepthDataset, config)
+            train_loader, train_sampler = get_train_loader(engine, MFDepthMultiScaleFilter, config)
+            label_list = ['unlabeled', 'car', 'person', 'bike', 'curve', 'car stop', 'guardrail', 'color cone', 'bump']
+            class_index = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+        elif dataset_name == 'KPDepth':
+            train_loader, train_sampler = get_train_loader(engine, KPDepthDataset, config)
+            label_list = []
+            class_index = []
+        elif dataset_name == 'FMBDepth':
+            train_loader, train_sampler = get_train_loader(engine, FMBDepthDataset, config)
+            label_list = []
+            class_index = []
         else:
             train_loader, train_sampler = get_train_loader(engine, RGBXDataset, config)
 
@@ -152,7 +169,18 @@ def train(parser):
                        'test_source': config.test_source,
                        'class_names': config.class_names}
         val_pre = ValPre(config=config, norm_mean=config.norm_mean, norm_std=config.norm_std)
-        val_dataset = MFDepthDataset(val_setting, 'val', val_pre)
+        # val_dataset = MFDepthDataset(val_setting, 'val', val_pre)
+        if dataset_name == 'MFDepth':
+            # val_dataset = MFDepthDataset(val_setting, 'val', val_pre)
+            # test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
+            val_dataset = MFDepthMultiScaleFilter(val_setting, 'val', val_pre)
+            test_dataset = MFDepthMultiScaleFilter(val_setting, 'test', val_pre)
+        elif dataset_name == 'KPDepth':
+            val_dataset = KPDepthDataset(val_setting, 'val', val_pre)
+            test_dataset = KPDepthDataset(val_setting, 'test', val_pre)
+        elif dataset_name == 'FMBDepth':
+            val_dataset = FMBDepthDataset(val_setting, 'val', val_pre)
+            test_dataset = FMBDepthDataset(val_setting, 'test', val_pre)
 
         best_mean_iou = 0.0  # Track the best mean IoU for model saving
         best_epoch = 100000  # Track the epoch with the best mean IoU for model saving
@@ -242,19 +270,23 @@ def train(parser):
                         with torch.no_grad():
                             all_dev = parse_devices(args.devices)
                             # network = segmodel(cfg=config, criterion=None, norm_layer=nn.BatchNorm2d).cuda(all_dev[0])
-                            segmentor = SegEvaluator(dataset=val_dataset, class_num=config.num_classes,
-                                                     norm_mean=config.norm_mean, norm_std=config.norm_std,
-                                                     network=model, multi_scales=config.eval_scale_array,
-                                                     is_flip=config.eval_flip, devices=[model.device],
-                                                     verbose=False, config=config,
-                                                     )
-                            _, mean_IoU = segmentor.run(config.checkpoint_dir, str(epoch), config.val_log_file,
-                                                        config.link_val_log_file)
+                            # segmentor = SegEvaluator(dataset=val_dataset, class_num=config.num_classes,
+                            #                          norm_mean=config.norm_mean, norm_std=config.norm_std,
+                            #                          network=model, multi_scales=config.eval_scale_array,
+                            #                          is_flip=config.eval_flip, devices=[model.device],
+                            #                          verbose=False, config=config,
+                            #                          )
+                            # _, mean_IoU = segmentor.run(config.checkpoint_dir, str(epoch), config.val_log_file,
+                            #                             config.link_val_log_file)
+
+                            mean_IoU = validation(val_dataset=val_dataset, model=model, config=config,
+                                                  epoch=epoch, args=args, start_datetime=start_datetime)
+
                             print('mean_IoU:', mean_IoU)
 
                             # Determine if the model performance improved
                             if mean_IoU > best_mean_iou:
-                                # If the model improves, remove the saved checkpoint for this epoch
+                                # If the model improves, remove the saved best checkpoint for this epoch
                                 checkpoint_path = os.path.join(config.checkpoint_dir, f'epoch-{best_epoch}.pth')
                                 if os.path.exists(checkpoint_path):
                                     os.remove(checkpoint_path)
@@ -307,7 +339,7 @@ def train(parser):
             if ((engine.distributed and dist.get_rank() == 0) or (not engine.distributed)) and \
                ((epoch >= config.checkpoint_start_epoch) ):
                 # 构造测试数据集及 DataLoader（假设测试数据设置与验证类似，此处 mode 设为 'test'）
-                test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
+                # test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
                 test_loader = torch.utils.data.DataLoader(test_dataset, batch_size=config.batch_size,
                                                           shuffle=False, num_workers=4)
                 model.eval()
@@ -350,11 +382,17 @@ def train(parser):
                     with open(testing_results_file, 'w') as f:
                         f.write("# %s, initial lr: %s, batch size: %s, date: %s \n" %
                                 ("Trimamba", config.lr, config.batch_size, datetime.now().replace(microsecond=0)))
-                        f.write("# epoch: unlabeled, car, person, bike, curve, car stop, guardrail, color cone, bump, "
+                        # f.write("# epoch: unlabeled, car, person, bike, curve, car stop, guardrail, color cone, bump, "
+                        #         "average(nan_to_num). (Acc %, IoU %)\n")
+                        # f.write("# epoch: road, sidewalk, building, wall, fence, pole, traffic_light, traffic_sign, "
+                        #         "vegetation, terrain, sky, person, rider, car, truck, bus, train, motorcycle, bicycle"
+                        #         "average(nan_to_num). (Acc %, IoU %)\n")
+                        f.write("# epoch: unlabeled, car, person, truck, T-lamp, T-sign, building, vegetation, pole, "
                                 "average(nan_to_num). (Acc %, IoU %)\n")
                 with open(testing_results_file, 'a') as f:
                     f.write(str(epoch) + ': ')
-                    for i in range(len(precision)):
+                    # [3, 4, 5, 6, 8, 9, 10, 14]
+                    for i in [0, 1, 2, 3, 4, 5, 6, 7, 8]:
                         f.write('%0.4f, %0.4f, ' % (100 * recall[i], 100 * IoU[i]))
                     f.write('%0.4f, %0.4f\n' % (100 * np.mean(np.nan_to_num(recall)), 100 * np.mean(np.nan_to_num(IoU))))
                 print('saving testing results.')
@@ -373,7 +411,7 @@ def validation(val_dataset, model, config, epoch, args, start_datetime):
                                              )
     model.eval()
     conf_total = np.zeros((config.num_classes, config.num_classes))
-    label_list = ['unlabeled', 'car', 'person', 'bike', 'curve', 'car stop', 'guardrail', 'color cone', 'bump']
+    # label_list = ['unlabeled', 'car', 'person', 'bike', 'curve', 'car stop', 'guardrail', 'color cone', 'bump']
     # 使用 config.checkpoint_dir 作为保存结果的目录
 
     val_batch = iter(val_loader)

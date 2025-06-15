@@ -67,17 +67,17 @@ class Engine(object):
         p = self.parser
         p.add_argument('-d', '--devices', default='0',
                        help='set data parallel training')
-        p.add_argument('-c', '--continue', type=extant_file,
-                       metavar="FILE",
-                       dest="continue_fpath",
-                       help='continue from one certain checkpoint')
-        p.add_argument('--local-rank', default=0, type=int,
-                       help='process rank on node')
+        # p.add_argument('-c', '--continue', type=extant_file,
+        #                metavar="FILE",
+        #                dest="continue_fpath",
+        #                help='continue from one certain checkpoint')
+        # p.add_argument('--local-rank', default=0, type=int,
+        #                help='process rank on node')
         p.add_argument('-p', '--port', type=str,
                        default='29501',
                        dest="port",
                        help='port for init_process_group')
-        p.add_argument('--dataset_name', '-n', default='MFDepth', type=str)
+        # p.add_argument('--dataset_name', '-n', default='MFDepth', type=str)
 
     def register_state(self, **kwargs):
         self.state.register(**kwargs)
@@ -128,8 +128,8 @@ class Engine(object):
         current_epoch_checkpoint = osp.join(checkpoint_dir, 'epoch-{}.pth'.format(
             self.state.epoch))
         self.save_checkpoint(current_epoch_checkpoint)
-        last_epoch_checkpoint = osp.join(checkpoint_dir, 'epoch-last.pth')
-        link_file(current_epoch_checkpoint, last_epoch_checkpoint)
+        # last_epoch_checkpoint = osp.join(checkpoint_dir, 'epoch-last.pth')
+        # link_file(current_epoch_checkpoint, last_epoch_checkpoint)
 
 
     def restore_checkpoint(self):

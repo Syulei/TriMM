@@ -1,6 +1,8 @@
 import numpy as np
 import cv2
 import scipy.io as sio
+from PIL import Image
+import os
 
 def set_img_color(colors, background, img, pred, gt, show255=False):
     for i in range(0, len(colors)):
@@ -72,5 +74,46 @@ def print_iou(iou, freq_IoU, mean_pixel_acc, pixel_acc, class_names=None, show_n
     if not no_print:
         print(line)
     return line
+
+
+def get_palette():
+    unlabelled = [0,0,0]
+    car        = [64,0,128]
+    person     = [64,64,0]
+    bike       = [0,128,192]
+    curve      = [0,0,192]
+    car_stop   = [128,128,0]
+    guardrail  = [64,64,128]
+    color_cone = [192,128,128]
+    bump       = [192,64,0]
+    palette    = np.array([unlabelled,car, person, bike, curve, car_stop, guardrail, color_cone, bump], dtype=np.uint8)
+    return palette
+
+def render_prediction(image_name, predictions, epoch_num):
+    palette = get_palette()
+    for (i, pred) in enumerate(predictions):
+        pred = predictions[i]
+        img = np.zeros((pred.shape[0], pred.shape[1], 3), dtype=np.uint8)
+        for r in range(pred.shape[0]):
+            for c in range(pred.shape[1]):
+                img[r, c, :] = palette[pred[r, c]]
+        # img = palette[pred]
+        img = Image.fromarray(img)
+        img.save(os.path.join('/home/siu/Lab/25Spring/TriMamba/log_final/log_mfnet/log_MFDepth_sigma_tiny_cromb_conmb_cvssdecoder/', 'predictions/' + str(epoch_num) + '_' + str(image_name[i][0]) + '.png'))
+
+    print("Save predictions successfully")
+
+
+
+if __name__ == "__main__":
+    palette = get_palette()
+    labels = os.listdir('/home/siu/Lab/25Spring/TriMamba/datasets/MFDepth/Label')
+    for l in labels:
+        img = Image.open('/home/siu/Lab/25Spring/TriMamba/datasets/MFDepth/Label/' + l)
+        img = np.array(img)
+        img = palette[img]
+        img = Image.fromarray(img)
+        img.save('/home/siu/Lab/25Spring/TriMamba/datasets/MFDepth/Label_color/' + l)
+
 
 

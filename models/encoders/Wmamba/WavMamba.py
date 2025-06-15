@@ -294,7 +294,7 @@ class WMB(nn.Module):
         output = inverse_data_transform(output)
 
         x = x + output
-        if x.shape[2] != h:
+        if x.shape[2] != h or x.shape[3] != w:
             x = x[:, :, :h, :w]
         x = x + self.ffn(self.norm2(x))
         return x
@@ -333,10 +333,20 @@ class Downsample(nn.Module):
         self.norm_layer = nn.LayerNorm(n_feat * 2)
 
     def forward(self, x):
-        x_down = self.body(x.permute(0, 3, 1, 2).contiguous())
+        B, H, W, C = x.shape
+        x, _ = self.pad_to_divisible(x.permute(0, 3, 1, 2).contiguous(), 2)
+        x_down = self.body(x)
+        x_down = x_down[:, :, :(H // 2), :(W // 2)]
         x_down = x_down.permute(0, 2, 3, 1).contiguous()
         x_down = self.norm_layer(x_down)
         return x_down
+
+    def pad_to_divisible(self, x, r):
+        # x: [B, C, H, W]
+        _, _, H, W = x.shape
+        pad_h = (r - H % r) % r
+        pad_w = (r - W % r) % r
+        return F.pad(x, (0, pad_w, 0, pad_h)), (pad_h, pad_w)
 
 
 class Upsample(nn.Module):

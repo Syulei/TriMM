@@ -14,6 +14,8 @@ import math
 import time
 from engine.logger import get_logger
 from models.encoders.vmamba import VSSM, Backbone_VSSM, CrossMambaFusionBlock, ConcatMambaFusionBlock
+from .conv_module import MultiScaleBlocks
+from . import MultiScaleConvBlock4x
 
 logger = get_logger()
 
@@ -80,6 +82,12 @@ class RGBXTransformer(nn.Module):
                  **kwargs,
         )
 
+        self.multiscale_blocks = MultiScaleBlocks(num_blocks=4, in_channels=[3, 96, 192, 384],
+                                                  out_channels=[96, 192, 384, 768], dilations=1)
+
+        self.multiscale_block_e = MultiScaleConvBlock4x(in_channels=3, out_channels=96, dilation=1)
+        self.multiscale_block_d = MultiScaleConvBlock4x(in_channels=3, out_channels=96, dilation=1)
+
 
     def forward_features(self, x_rgb, x_e, x_d):
         """
@@ -93,12 +101,18 @@ class RGBXTransformer(nn.Module):
         # outs_d = self.vssm(x_d)
         # outs_x = self.wavmamba(x_e)
 
-        rgb_patch_embed = self.vssm.patch_embed(x_rgb)
-        d_patch_embed = self.vssm_d.patch_embed(x_d)
+        ####RGB branch conv_block replace starts here
+        # rgb_patch_embed = self.vssm.patch_embed(x_rgb)
+        rgb_patch_embed = self.multiscale_blocks.conv_blocks[0](x_rgb)
+
+
+        # d_patch_embed = self.vssm_d.patch_embed(x_d)
+        d_patch_embed = self.multiscale_block_d(x_d)
 
         illu_x, illu_emap = self.wavmamba.estimator(x_e)
         x_e = x_e * illu_emap + x_e
-        e_patch_embed = self.wavmamba.patch_embed(x_e)
+        # e_patch_embed = self.wavmamba.patch_embed(x_e)
+        e_patch_embed = self.multiscale_block_e(x_e)
 
         # for i in range(4):
         # out_rgb0 = self.vssm.layers[0](rgb_patch_embed)
@@ -118,7 +132,8 @@ class RGBXTransformer(nn.Module):
         # x_fuse_0d = self.cross_downsample[0](x_fuse_0)
 
         out_rgb0n, out_d0n, out_e0n = rgb_layer0 + x_fuse_0, d_layer0 + x_fuse_0, e_layer0 + x_fuse_0
-        out_rgb0n = self.layer_downsample(layer=self.vssm.layers[0], x=out_rgb0n)
+        # out_rgb0n = self.layer_downsample(layer=self.vssm.layers[0], x=out_rgb0n)
+        out_rgb0n = self.multiscale_blocks.conv_blocks[1](out_rgb0n.permute(0, 3, 1, 2).contiguous())
         out_d0n = self.layer_downsample(layer=self.vssm_d.layers[0], x=out_d0n)
         out_e0n = self.layer_downsample(layer=self.wavmamba.wave_mamba[0], x=out_e0n)
 
@@ -138,7 +153,8 @@ class RGBXTransformer(nn.Module):
                                               cross_d_1)
 
         out_rgb1n, out_d1n, out_e1n = rgb_layer1 + x_fuse_1, d_layer1 + x_fuse_1, e_layer1 + x_fuse_1
-        out_rgb1n = self.layer_downsample(layer=self.vssm.layers[1], x=out_rgb1n)
+        # out_rgb1n = self.layer_downsample(layer=self.vssm.layers[1], x=out_rgb1n)
+        out_rgb1n = self.multiscale_blocks.conv_blocks[2](out_rgb1n.permute(0, 3, 1, 2).contiguous())
         out_d1n = self.layer_downsample(layer=self.vssm_d.layers[1], x=out_d1n)
         out_e1n = self.layer_downsample(layer=self.wavmamba.wave_mamba[1], x=out_e1n)
 
@@ -159,7 +175,8 @@ class RGBXTransformer(nn.Module):
                                               cross_d_2)
 
         out_rgb2n, out_d2n, out_e2n = rgb_layer2 + x_fuse_2, d_layer2 + x_fuse_2, e_layer2 + x_fuse_2
-        out_rgb2n = self.layer_downsample(layer=self.vssm.layers[2], x=out_rgb2n)
+        # out_rgb2n = self.layer_downsample(layer=self.vssm.layers[2], x=out_rgb2n)
+        out_rgb2n = self.multiscale_blocks.conv_blocks[3](out_rgb2n.permute(0, 3, 1, 2).contiguous())
         out_d2n = self.layer_downsample(layer=self.vssm_d.layers[2], x=out_d2n)
         out_e2n = self.layer_downsample(layer=self.wavmamba.wave_mamba[2], x=out_e2n)
 
