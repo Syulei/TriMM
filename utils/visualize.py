@@ -87,6 +87,24 @@ def get_palette():
     color_cone = [192,128,128]
     bump       = [192,64,0]
     palette    = np.array([unlabelled,car, person, bike, curve, car_stop, guardrail, color_cone, bump], dtype=np.uint8)
+    # palette = np.array([
+    #     [  0,   0,   0],  # unlabelled
+    #     [128,  64, 128],  # road
+    #     [232,  35, 244],  # sidewalk
+    #     [ 70,  70,  70],  # building
+    #     [ 35, 142, 107],  # vegetation
+    #     [ 60,  20, 220],  # person
+    #     [142,   0,   0],  # car
+    #     [ 70,   0,   0],  # truck
+    #     [100,  60,   0],  # bus
+    #     [100,  80,   0],  # train
+    #     [230,   0,   0],  # motorcycle
+    #     [ 32,  11, 119],  # bicycle
+    #     [ 30, 170, 250],  # T-lamp (traffic light)
+    #     [  0, 220, 220],  # T-sign (traffic sign)
+    #     [153, 153, 153],  # pole
+    # ], dtype=np.uint8)
+
     return palette
 
 def render_prediction(image_name, predictions, epoch_num):
@@ -101,7 +119,7 @@ def render_prediction(image_name, predictions, epoch_num):
         img = Image.fromarray(img)
         img.save(os.path.join('/home/siu/Lab/25Spring/TriMamba/log_final/log_mfnet/log_MFDepth_sigma_tiny_cromb_conmb_cvssdecoder/', 'predictions/' + str(epoch_num) + '_' + str(image_name[i][0]) + '.png'))
 
-    print("Save predictions successfully")
+    print("Save predictions_393v0.1 successfully")
 
 
 

@@ -1,4 +1,5 @@
 import torch.cuda
+from numpy.f2py.auxfuncs import throw_error
 from sklearn.metrics import confusion_matrix
 
 from dataloader.RGBXDataset import MFDepthDataset
@@ -45,22 +46,17 @@ def run_demo(parser):
                    'class_names': config.class_names}
     val_pre = ValPre(config=config, norm_mean=config.norm_mean, norm_std=config.norm_std)
 
-    test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
+    if dataset_name == 'MFDepth':
+        test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
+    # elif dataset_name == 'KPDepth':
+    #     test_dataset = KPDepthDataset(val_setting, 'test', val_pre)
+    # elif dataset_name == 'FMBDepth':
+    #     test_dataset = FMBDepthDataset(val_setting, 'test', val_pre)
+    else:
+        print("Unknown dataset")
+        return
     test_loader = torch.utils.data.DataLoader(test_dataset, batch_size=config.batch_size,
                                               shuffle=False, num_workers=4)
-
-    # if dataset_name == 'MFDepth':
-    #     test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
-    #     test_loader = torch.utils.data.Dataloader(test_dataset, batch_size=config.batch_size,
-    #                                               shuffle=False, num_workers=4)
-    # elif dataset_name == 'KPDepth':
-    #     test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
-    #     test_loader = torch.utils.data.Dataloader(test_dataset, batch_size=config.batch_size,
-    #                                               shuffle=False, num_workers=4)
-    # elif dataset_name == 'FMBDepth':
-    #     test_dataset = MFDepthDataset(val_setting, 'test', val_pre)
-    #     test_loader = torch.utils.data.Dataloader(test_dataset, batch_size=config.batch_size,
-    #                                               shuffle=False, num_workers=4)
 
     criterion = nn.CrossEntropyLoss(reduction='mean', ignore_index=config.background)
 
@@ -105,7 +101,7 @@ def run_demo(parser):
             predictions.append(prediction)
             im_names.append(name)
 
-        render_prediction(im_names, predictions, 119)
+        render_prediction(im_names, predictions, 173)
 
     return
 

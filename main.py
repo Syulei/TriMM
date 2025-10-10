@@ -1,7 +1,7 @@
 import argparse
 import os
 import torch
-from train import main as train_main  # 确保 train.py 里有一个 main() 入口函数
+from train import main as train_main
 import subprocess
 from predict_demo import run_demo
 
@@ -17,44 +17,21 @@ def parse_args():
     parser.add_argument("--local_rank", default=0, help="Local rank. Provided by torchrun")
     parser.add_argument("--dataset_name", dest="dataset_name", default="MFDepth")
     parser.add_argument("--predict_demo", dest="predict_demo", default=False)
-    parser.add_argument("--checkpoint_predict", dest="checkpoint_predict", default="log_final/log_mfnet/log_MFDepth_sigma_tiny_cromb_conmb_cvssdecoder/checkpoint/epoch-119.pth")
+    parser.add_argument("--checkpoint_predict", dest="checkpoint_predict", default="log_final/log_mfnet/log_MFDepth_sigma_tiny_cromb_conmb_cvssdecoder/checkpoint/epoch-173.pth")
     return parser
 
 def main():
     parser = parse_args()
-    # args = parser.parse_args()
     # os.environ["CUDA_VISIBLE_DEVICES"] = "0,1,2,3,4,5,6,7"
     os.environ["CUDA_VISIBLE_DEVICES"] = "0, 1"
-    # torchrun_cmd = (
-    #     f"torchrun --nproc_per_node=1 train.py -p {args.p} -d {args.d} -n {args.n}"
-    # )
-    # print(f"Executing command: {torchrun_cmd}")
     args = parser.parse_args()
     if args.predict_demo == True:
         run_demo(parser=parser)
         return
-    train_main(parser=parser)  # 调用 train.py 里的 main 训练函数
+    train_main(parser=parser)
 
 
-# def run_demo():
-#     parser = argparse.ArgumentParser(description="Predict Demo")
-#     parser.add_argument("--checkpoint_path", type=str, default="")
-#     parser.add_argument("--dataset_name", dest="dataset_name", default="MFDepth")
-#     run_demo(parser=parser)
 
-
-# def main():
-#     # 直接运行命令行
-#     command = [
-#         "torchrun",
-#         "--nproc_per_node=1",
-#         "train.py",
-#         "-p", "29501",
-#         "-d", "0",
-#         "-n", "MFDepth"
-#         ""
-#     ]
-#     subprocess.run(command, env={"CUDA_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7"})
 
 
 if __name__ == "__main__":

@@ -98,14 +98,12 @@ def Normalize(x):
     xmin = x.min()
     return (ymax-ymin)*(x-xmin)/(xmax-xmin) + ymin
 
-#  缩小hw和扩大b到4b
+
 def dwt_init(x):
     # B, C, H, W= x.shape
-    # # 如果 H 或 W 不是偶数，则进行 padding（此处仅为示例）
     # if H % 2 != 0 or W % 2 != 0:
     #     pad_h = 0 if H % 2 == 0 else 1
     #     pad_w = 0 if W % 2 == 0 else 1
-    #     # pad 格式为 (pad_left, pad_right, pad_top, pad_bottom)
     #     x = F.pad(x, (0, pad_w, 0, pad_h))
 
     x01 = x[:, :, 0::2, :] / 2
@@ -122,8 +120,6 @@ def dwt_init(x):
     return torch.cat((x_LL, x_HL, x_LH, x_HH), 0)
 
 
-# 使用哈尔 haar 小波变换来实现二维离散小波
-# 还原 b和hw
 def iwt_init(x):
     r = 2
     in_batch, in_channel, in_height, in_width = x.size()
@@ -147,7 +143,7 @@ def iwt_init(x):
 class DWT(nn.Module):
     def __init__(self):
         super(DWT, self).__init__()
-        self.requires_grad = False  # 信号处理，非卷积运算，不需要进行梯度求导
+        self.requires_grad = False
 
     def forward(self, x):
         return dwt_init(x)
@@ -162,44 +158,6 @@ class IWT(nn.Module):
         return iwt_init(x)
 
 
-class Mlp(nn.Module):
-    # taken from https://github.com/rwightman/pytorch-image-models/blob/master/timm/models/vision_transformer.py
-    def __init__(self, in_features, hidden_features=None, out_features=None, act_layer=nn.GELU, drop=0.):
-        super().__init__()
-        out_features = out_features or in_features
-        hidden_features = hidden_features or in_features
-        self.fc1 = nn.Linear(in_features, hidden_features)
-        self.act = act_layer()
-        self.fc2 = nn.Linear(hidden_features, out_features)
-        self.drop = nn.Dropout(drop)
-
-    def forward(self, x):
-        x = self.fc1(x)
-        x = self.act(x)
-        x = self.drop(x)
-        x = self.fc2(x)
-        x = self.drop(x)
-        return x
-
-
-class CMlp(nn.Module):
-    # taken from https://github.com/rwightman/pytorch-image-models/blob/master/timm/models/vision_transformer.py
-    def __init__(self, in_features, hidden_features=None, out_features=None, act_layer=nn.GELU, drop=0.):
-        super().__init__()
-        out_features = out_features or in_features
-        hidden_features = hidden_features or in_features
-        self.fc1 = nn.Conv2d(in_features, hidden_features, 1)
-        self.act = act_layer()
-        self.fc2 = nn.Conv2d(hidden_features, out_features, 1)
-        self.drop = nn.Dropout(drop)
-
-    def forward(self, x):
-        x = self.fc1(x)
-        x = self.act(x)
-        x = self.drop(x)
-        x = self.fc2(x)
-        x = self.drop(x)
-        return x
 
 
 

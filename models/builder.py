@@ -21,56 +21,12 @@ class EncoderDecoder(nn.Module):
             from .encoders.dual_swin import swin_s as backbone
             self.channels = [96, 192, 384, 768]
             self.backbone = backbone(norm_fuse=norm_layer)
-        elif cfg.backbone == 'swin_b':
-            logger.info('Using backbone: Swin-Transformer-Base')
-            from .encoders.dual_swin import swin_b as backbone
-            self.channels = [128, 256, 512, 1024]
-            self.backbone = backbone(norm_fuse=norm_layer)
-        elif cfg.backbone == 'mit_b5':
-            logger.info('Using backbone: Segformer-B5')
-            from .encoders.dual_segformer import mit_b5 as backbone
-            self.backbone = backbone(norm_fuse=norm_layer)
-        elif cfg.backbone == 'mit_b4':
-            logger.info('Using backbone: Segformer-B4')
-            from .encoders.dual_segformer import mit_b4 as backbone
-            self.backbone = backbone(norm_fuse=norm_layer)
-        elif cfg.backbone == 'mit_b2':
-            logger.info('Using backbone: Segformer-B2')
-            from .encoders.dual_segformer import mit_b2 as backbone
-            self.backbone = backbone(norm_fuse=norm_layer)
-        elif cfg.backbone == 'mit_b1':
-            logger.info('Using backbone: Segformer-B1')
-            from .encoders.dual_segformer import mit_b0 as backbone
-            self.backbone = backbone(norm_fuse=norm_layer)
-        elif cfg.backbone == 'mit_b0':
-            logger.info('Using backbone: Segformer-B0')
-            self.channels = [32, 64, 160, 256]
-            from .encoders.dual_segformer import mit_b0 as backbone
-            self.backbone = backbone(norm_fuse=norm_layer)
-        elif cfg.backbone == 'mamba':
-            logger.info('Using backbone: MAMBA')
-            from .encoders.dual_vmamba_sub_attn import mit_b2 as backbone
-            self.backbone = backbone(norm_fuse=norm_layer)
-        elif cfg.backbone == 'sigma_tiny':
+        elif cfg.backbone == 'trimm':
             logger.info('Using backbone: V-MAMBA')
             print('Using backbone: V-MAMBA')
             self.channels = [96, 192, 384, 768]
-            from .encoders.tri_mamba import vssm_tiny as backbone
+            from .encoders.tri_mamba import Trimm as backbone
             self.backbone = backbone()
-        elif cfg.backbone == 'sigma_small':
-            logger.info('Using backbone: V-MAMBA')
-            self.channels = [96, 192, 384, 768]
-            from .encoders.dual_vmamba import vssm_small as backbone
-            self.backbone = backbone()
-        elif cfg.backbone == 'sigma_base':
-            logger.info('Using backbone: V-MAMBA')
-            self.channels = [128, 256, 512, 1024]
-            from .encoders.dual_vmamba import vssm_base as backbone
-            self.backbone = backbone()
-        else:
-            logger.info('Using backbone: Segformer-B2')
-            from .encoders.dual_segformer import mit_b2 as backbone
-            self.backbone = backbone(norm_fuse=norm_layer)
 
         self.aux_head = None
 
@@ -78,15 +34,6 @@ class EncoderDecoder(nn.Module):
             logger.info('Using MLP Decoder')
             from .decoders.MLPDecoder import DecoderHead
             self.decode_head = DecoderHead(in_channels=self.channels, num_classes=cfg.num_classes, norm_layer=norm_layer, embed_dim=cfg.decoder_embed_dim)
-        
-        elif cfg.decoder == 'UPernet':
-            logger.info('Using Upernet Decoder')
-            from .decoders.UPernet import UPerHead
-            self.decode_head = UPerHead(in_channels=self.channels ,num_classes=cfg.num_classes, norm_layer=norm_layer, channels=512)
-            from .decoders.fcnhead import FCNHead
-            self.aux_index = 2
-            self.aux_rate = 0.4
-            self.aux_head = FCNHead(self.channels[2], cfg.num_classes, norm_layer=norm_layer)
         
         elif cfg.decoder == 'deeplabv3+':
             logger.info('Using Decoder: DeepLabV3+')
@@ -96,6 +43,8 @@ class EncoderDecoder(nn.Module):
             self.aux_index = 2
             self.aux_rate = 0.4
             self.aux_head = FCNHead(self.channels[2], cfg.num_classes, norm_layer=norm_layer)
+            self.deep_supervision = False
+            # self.aux_head = None
             
         elif cfg.decoder == 'MambaDecoder':
             logger.info('Using Mamba Decoder')
@@ -103,10 +52,14 @@ class EncoderDecoder(nn.Module):
             self.deep_supervision = False
             self.decode_head = MambaDecoder(img_size=[cfg.image_height, cfg.image_width], in_channels=self.channels, num_classes=cfg.num_classes, embed_dim=self.channels[0], deep_supervision=self.deep_supervision)
 
-        else:
-            logger.info('No decoder(FCN-32s)')
-            from .decoders.fcnhead import FCNHead
-            self.decode_head = FCNHead(in_channels=self.channels[-1], kernel_size=3, num_classes=cfg.num_classes, norm_layer=norm_layer)
+        elif cfg.decoder == 'deeplabv3Trim':
+            logger.info('Using Decoder: DeepLabV3Trim')
+            from .decoders.deeplabv3Trim import DeepLabV3Trim as Head
+            self.decode_head = Head(in_channels=self.channels, num_classes=cfg.num_classes, norm_layer=norm_layer)
+            self.aux_index = 2
+            self.aux_rate = 0.4
+            self.deep_supervision = False
+
 
         self.criterion = criterion
         if self.criterion:
@@ -193,8 +146,10 @@ class EncoderDecoder(nn.Module):
         model = copy.deepcopy(self)
         model.cuda().eval()
 
-        input = (torch.randn((1, *shape), device=next(model.parameters()).device), torch.randn((1, *shape), device=next(model.parameters()).device))
-        print(len(input))
+        input = (torch.randn((1, *shape), device=next(model.parameters()).device),
+                 torch.randn((1, *shape), device=next(model.parameters()).device),
+                 torch.randn((1, *shape), device=next(model.parameters()).device))
+        # print(len(input))
         for i in input:
             print(i.shape)
         params = parameter_count(model)[""]

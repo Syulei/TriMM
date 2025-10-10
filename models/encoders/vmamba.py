@@ -122,41 +122,18 @@ if True:
 
             xs_hw = xs[:, 0]
             xs_wh = xs[:, 1]
-            # xs_4 = CrossScan.reorderRow(xs_hw, xs_hw.new_empty(xs_hw.shape), W)
-            # xs_5 = CrossScan.reorderRow(xs_wh, xs_wh.new_empty(xs_wh.shape), W)
-            # xs[:, 4] = xs_4
-            # xs[:, 5] = xs_5
-            # xs[:, 6:8] = torch.flip(xs[:, 4:6], dims=[-1])
 
             return xs
-
-
-        # for ch_num in range(xs_hw.shape[0]):
-        #     ch = xs_hw[ch_num]
-        #     for row_num in range(ch.shape[1] // W):
-        #         row = ch[row_num * W : row_num * W + W]
-        #         if row_num % 2 != 0:
-        #             row_flip = torch.flip(row, dims=[-1])
-        #             xs_4[ch_num, row_num * W : row_num * W + W] = row_flip
-        #         else:
-        #             xs_4[ch_num, row_num * W : row_num * W + W] = row
 
         @staticmethod
         def backward(ctx, ys: torch.Tensor):
             # out: (b, k, d, l)
             B, C, H, W = ctx.shape
             L = H * W
-            # ys_hw = CrossScan.reverseRow(ys[:, 4], torch.empty(ys[:, 4].shape), W)
-            # ys_wh = CrossScan.reverseRow(ys[:, 5], torch.empty(ys[:, 5].shape), W)
-            # ys_hwF = CrossScan.reverseRow(torch.flip(ys[:, 6], dims=[-1]), torch.empty(ys[:, 6].shape), W)
-            # ys_whF = CrossScan.reverseRow(torch.flip(ys[:, 7], dims=[-1]), torch.empty(ys[:, 7].shape), W)
-            # ys_whT = ys_wh.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, L)
-            # ys_whFT = ys_whF.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, L)
 
             ys = ys[:, 0:2] + ys[:, 2:4].flip(dims=[-1]).view(B, 2, -1, L)
 
             y = ys[:, 0] + ys[:, 1].view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, L)
-            # y = y + ys_hw + ys_hwF + ys_whT + ys_whFT
 
             return y.view(B, -1, H, W)
 
@@ -167,26 +144,15 @@ if True:
             ctx.shape = (H, W)
             ys = ys.view(B, K, D, -1)
 
-            # ys_hw = CrossScan.reverseRow(ys[:, 4], torch.empty(ys[:, 4].shape), W)
-            # ys_wh = CrossScan.reverseRow(ys[:, 5], torch.empty(ys[:, 5].shape), W)
-            # ys_hwF = CrossScan.reverseRow(torch.flip(ys[:, 6], dims=[-1]), torch.empty(ys[:, 6].shape), W)
-            # ys_whF = CrossScan.reverseRow(torch.flip(ys[:, 7], dims=[-1]), torch.empty(ys[:, 7].shape), W)
-            # ys_whT = ys_wh.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, H*W)
-            # ys_whFT = ys_whF.view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, -1, H*W)
-
             ys = ys[:, 0:2] + ys[:, 2:4].flip(dims=[-1]).view(B, 2, D, -1)
 
             y = ys[:, 0] + ys[:, 1].view(B, -1, W, H).transpose(dim0=2, dim1=3).contiguous().view(B, D, -1)
-            # y = y + ys_hw + ys_hwF + ys_whT + ys_whFT
-
             return y
         
         @staticmethod
         def backward(ctx, x: torch.Tensor):
             # B, D, L = x.shape
             # out: (b, k, d, l)
-            # print("ctx SHAPE")
-            # print(ctx.shape)
             H, W = ctx.shape
             B, C, L = x.shape
             # xs = x.new_empty((B, 8, C, L))
@@ -198,12 +164,6 @@ if True:
 
             xs_hw = xs[:, 0]
             xs_wh = xs[:, 1]
-            xs_4 = CrossScan.reorderRow(xs_hw, xs_hw.new_empty(xs_hw.shape), W)
-            xs_5 = CrossScan.reorderRow(xs_wh, xs_wh.new_empty(xs_wh.shape), W)
-            # xs[:, 4] = xs_4
-            # xs[:, 5] = xs_5
-            # xs[:, 6:8] = torch.flip(xs[:, 4:6], dims=[-1])
-            # xs = xs.view(B, 8, C, H, W)
             xs = xs.view(B, 4, C, H, W)
 
             return xs, None, None
@@ -222,37 +182,25 @@ if True:
             return xs_fuse
 
         @staticmethod
-        def backward(ctx, ys: torch.Tensor):    ##### Don't let information loss so addition them
+        def backward(ctx, ys: torch.Tensor):
             # out: (b, 2, d, l)
             B, C, H, W = ctx.shape
             L = 2 * H * W
-            # ys = ys[:, 0] + ys[:, 1].flip(dims=[-1]) + ys[:, 2]# B, d, 2 * H * W
-            # get B, d, H*W
-            # return ys[:, :, 0:H*W].view(B, -1, H, W), ys[:, :, H*W:2*H*W].view(B, -1, H, W), ys[:, :, 2*H*W:3*H*W].view(B, -1, H, W)
             ys_rgb = ys[:, 0, :, 0:H*W] + ys[:, 2, :, H*W:2*H*W]
             ys_e = ys[:, 0, :, H*W:2*H*W] + ys[:, 1, :, 0:H*W]
             ys_d = ys[:, 1, :, H*W:2*H*W] + ys[:, 2, :, 0:H*W]
-            # print("BACKWARD check dimension")
-            # print(ys_rgb.shape)
-            # print(ys_rgb.view(B, -1, H, W).shape)
             return ys_rgb.view(B, -1, H, W), ys_e.view(B, -1, H, W), ys_d.view(B, -1, H, W)
 
     class CrossMerge_multimodal(torch.autograd.Function):
         @staticmethod
         def forward(ctx, ys: torch.Tensor, H, W):
             B, K, D, L = ys.shape
-            # print("B K D L:" + str(L))
             HW = ys.shape[-1] // 2
             ctx.shape = (H, W)
-            # ctx.shape = (H, W)
-            # ys = ys.view(B, K, D, -1)
-            # ys = ys[:, 0] + ys[:, 1].flip(dims=[-1]) + ys[:, 2] # B, d, 2 * H * W, broadcast
-            # y = ys[:, :, 0:L//2] + ys[:, :, L//2:L]
             ys_rgb = ys[:, 0, :, 0:HW] + ys[:, 2, :, HW:2*HW]
             ys_e = ys[:, 0, :, HW:2*HW] + ys[:, 1, :, 0:HW]
-            ys_d = ys[:, 1, :, HW:2*HW] + ys[:, 2, :, 0:HW]      ## REMEMBER to check the dimension relation here!
+            ys_d = ys[:, 1, :, HW:2*HW] + ys[:, 2, :, 0:HW]
             return ys_rgb, ys_e, ys_d
-            # return ys[:, :, 0 : L//3], ys[:, :, L//3 : 2*L//3], ys[:, :, 2*L//3 : 3*L//3]
         
         @staticmethod
         def backward(ctx, x1: torch.Tensor, x2: torch.Tensor, x3: torch.Tensor):
@@ -261,9 +209,6 @@ if True:
             # H, W = ctx.shape
             B, C, L = x1.shape
             xs = x1.new_empty((B, 3, C, 2*L))
-            # xs[:, 0] = torch.cat([x1, x2, x3], dim=2)
-            # xs[:, 1] = torch.flip(xs[:, 0], dims=[-1])
-            # xs[:, 2] = xs[:, 0]
             xs[:, 0] = torch.concat([x1, x2], dim=2)
             xs[:, 1] = torch.concat([x2, x3], dim=2)
             xs[:, 2] = torch.concat([x3, x1], dim=2)
@@ -508,9 +453,6 @@ if True:
 
         x_fuse = CrossScan_multimodal.apply(x_rgb, x_e, x_d) # B, C, H, W -> B, 2, C, 2 * H * W
 
-        # print(D)
-        # print(x_fuse.shape)
-        # print(x_proj_weight.size())
 
         x_dbl = torch.einsum("b k d l, k c d -> b k c l", x_fuse, x_proj_weight)
         if x_proj_bias is not None:
@@ -1692,7 +1634,7 @@ class Cross_Mamba_Attention_SSM(nn.Module):
         C_d = rearrange(C_d, "(b l) dstate -> b dstate l", l=L).contiguous()
 
         # e -> rgb -> d -> e
-        y_rgb = selective_scan(                            ## Exchange the C state matrix here!
+        y_rgb = selective_scan(
             x_rgb, dt_rgb,
             A_rgb, B_rgb, C_e, self.D_1.float(),
             delta_bias=self.dt_proj_1.bias.float(),
@@ -1711,7 +1653,7 @@ class Cross_Mamba_Attention_SSM(nn.Module):
             delta_softplus=True,
         )
 
-        y_rgbd = selective_scan(                            ## Exchange the C state matrix here!
+        y_rgbd = selective_scan(
             x_rgb, dt_rgb,
             A_rgb, B_rgb, C_d, self.D_1.float(),
             delta_bias=self.dt_proj_1.bias.float(),
@@ -1733,7 +1675,6 @@ class Cross_Mamba_Attention_SSM(nn.Module):
         y_rgb = y_rgb + y_rgbd
         y_e = y_e + y_er
         y_d = y_d + y_de
-
 
 
         # assert out_y.dtype == torch.float
@@ -1840,7 +1781,6 @@ class CrossMambaFusion_SS2D_SSM(nn.Module):
         out_e = self.dropout_e(self.out_proj_e(y_e))
         return out_rgb, out_e
 
-## Adjusted one
 class CrossMambaFusion_SS2D_SSM_Depth(nn.Module):
     '''
     Cross Mamba Attention Fusion Selective Scan 2D Module with SSM
@@ -2386,7 +2326,7 @@ class VSSM(nn.Module):
         return nn.Sequential(OrderedDict(
             blocks=nn.Sequential(*blocks,),
             downsample=downsample,
-            norm_layer=norm_layer(dim),   ####$ repeated norm here??
+            # norm_layer=norm_layer(dim),
         ))
 
     def forward(self, x: torch.Tensor):

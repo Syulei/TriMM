@@ -8,9 +8,8 @@ import torch.nn.functional as F
 import einops
 from einops import rearrange
 import numbers
-from mamba_ssm import Mamba
 
-from models.encoders.Wmamba.wavelet_utils import Illumination_Estimator, OverlapPatchEmbed, Downsample
+from models.encoders.Wmamba.wavelet_utils import OverlapPatchEmbed, Downsample
 
 
 def data_transform(X):
@@ -71,7 +70,7 @@ class BiasFree_LayerNorm(nn.Module):
         self.normalized_shape = normalized_shape
 
     def forward(self, x):
-        sigma = x.var(-1, keepdim=True, unbiased=False)  ##返回所有元素的方差
+        sigma = x.var(-1, keepdim=True, unbiased=False)
         return x / torch.sqrt(sigma + 1e-5) * self.weight
 
 
@@ -104,72 +103,6 @@ class LayerNorm(nn.Module):
         h, w = x.shape[-2:]
         x = self.norm_layer(to_3d(x))
         x = to_4d(x, h, w)
-
-        return x
-
-
-class NextAttentionImplZ(nn.Module):
-    def __init__(self, num_dims, num_heads, bias) -> None:
-        super().__init__()
-        self.num_dims = num_dims
-        self.num_heads = num_heads
-        self.q1 = nn.Conv2d(num_dims, num_dims * 3, kernel_size=1, bias=bias)
-        self.q2 = nn.Conv2d(num_dims * 3, num_dims * 3, kernel_size=3, padding=1, groups=num_dims * 3, bias=bias)
-        self.q3 = nn.Conv2d(num_dims * 3, num_dims * 3, kernel_size=3, padding=1, groups=num_dims * 3, bias=bias)
-
-        self.fac = nn.Parameter(torch.ones(1))
-        self.fin = nn.Conv2d(num_dims, num_dims, kernel_size=1, bias=bias)
-        return
-
-    def forward(self, x, ill_map, mask=None):
-        # x: [n, c, h, w]
-        n, c, h, w = x.size()
-        n_heads, dim_head = self.num_heads, c // self.num_heads
-        reshape = lambda x: einops.rearrange(x, "n (nh dh) h w -> (n nh w) h dh", nh=n_heads, dh=dim_head)
-
-        qkv = self.q3(self.q2(self.q1(x)))
-        q, k, v = map(reshape, qkv.chunk(3, dim=1))
-        ill = reshape(ill_map)
-        v = v * ill
-        q = F.normalize(q, dim=-1)
-        k = F.normalize(k, dim=-1)
-        # fac = dim_head ** -0.5
-        res = k.transpose(-2, -1)
-        res = torch.matmul(q, res) * self.fac
-
-        # 置为-1e9 因为softmax中0输出为1，我们想要输出为0就是负无穷大
-        if mask is not None:
-            mask = reshape(mask)
-            mask = torch.matmul(mask, mask.transpose(-2, -1)) * self.fac
-            res = res.masked_fill(mask == 0, -1e9)
-        res = torch.softmax(res, dim=-1)
-
-        res = torch.matmul(res, v)
-        res = einops.rearrange(res, "(n nh w) h dh -> n (nh dh) h w", nh=n_heads, dh=dim_head, n=n, h=h)
-        res = self.fin(res)
-
-        return res
-
-
-class NextAttentionZ(nn.Module):
-    def __init__(self, num_dims, num_heads=1, bias=True) -> None:
-        super().__init__()
-        assert num_dims % num_heads == 0
-        self.num_dims = num_dims
-        self.num_heads = num_heads
-        self.row_att = NextAttentionImplZ(num_dims, num_heads, bias)
-        self.col_att = NextAttentionImplZ(num_dims, num_heads, bias)
-        return
-
-    def forward(self, x: torch.Tensor, ill_map_height, ill_map_width, mask=None):
-        assert len(x.size()) == 4
-        x = self.row_att(x, ill_map_width, mask=mask)
-        x = x.transpose(-2, -1)
-        if mask is not None:
-            x = self.col_att(x, ill_map_height.transpose(-2, -1), mask=mask.transpose(-2, -1), )
-        else:
-            x = self.col_att(x, ill_map_height.transpose(-2, -1), mask=mask)
-        x = x.transpose(-2, -1)
 
         return x
 
@@ -222,64 +155,28 @@ class FeedForward(nn.Module):
         return conv
 
 
-class WM(nn.Module):
-    def __init__(self, c=3):
-        super().__init__()
-        self.convb = nn.Sequential(
-            nn.Conv2d(in_channels=c, out_channels=c * 2, kernel_size=3, stride=1, padding=1),
-            nn.ReLU(),
-            nn.Conv2d(in_channels=c * 2, out_channels=c, kernel_size=3, stride=1, padding=1)
-        )
-        self.model1 = Mamba(
-            # This module uses roughly 3 * expand * d_model^2 parameters
-            d_model=c,  # Model dimension d_model
-            d_state=32,  # SSM state expansion factor
-            d_conv=4,  # Local convolution width
-            expand=2,  # Block expansion factor
-        )
-
-        self.model2 = Mamba(
-            # This module uses roughly 3 * expand * d_model^2 parameters
-            d_model=c,  # Model dimension d_model
-            d_state=32,  # SSM state expansion factor
-            d_conv=4,  # Local convolution width
-            expand=9,  # Block expansion factor
-        )
-        self.smooth = nn.Conv2d(in_channels=c, out_channels=c, kernel_size=3, stride=1, padding=1)
-        self.ln = nn.LayerNorm(normalized_shape=c)
-        self.softmax = nn.Softmax()
-
-    def forward(self, x):
-        b, c, h, w = x.shape
-        x = self.convb(x) + x
-        x = self.ln(x.reshape(b, -1, c))
-
-        y = self.model1(x).permute(0, 2, 1)
-        output = y.reshape(b, c, h, w)
-        return self.smooth(output)
-
-
 class WMB(nn.Module):
     def __init__(self, dim, num_heads=1, ffn_expansion_factor=2.66, bias=True, LayerNorm_type='WithBias'):
         super(WMB, self).__init__()
         self.DWT = blocks.DWT()
         self.IWT = blocks.IWT()
         self.norm1 = LayerNorm(dim, LayerNorm_type)
-        self.illu = Illumination_Estimator(dim, n_fea_in=dim + 1, n_fea_out=dim)
+        # self.illu = Illumination_Estimator(dim, n_fea_in=dim + 1, n_fea_out=dim)
         self.norm2 = LayerNorm(dim, LayerNorm_type)
         self.ffn = FeedForward(dim, ffn_expansion_factor, bias)
-        self.mb = WM(dim)
+        # self.mb = WM(dim)
+
+        self.LL_conv = LLBranch(in_ch=dim, out_ch=dim)
+        self.H_conv = HighFreqBranch(in_ch=dim, out_ch=dim)
 
     def forward(self, input_):
         global m
         x = input_
         n, c, h, w = x.shape
 
-        # 如果 H 或 W 不是偶数，则进行 padding（此处仅为示例）
         if h % 2 != 0 or w % 2 != 0:
             pad_h = 0 if h % 2 == 0 else 1
             pad_w = 0 if w % 2 == 0 else 1
-            # pad 格式为 (pad_left, pad_right, pad_top, pad_bottom)
             x = F.pad(x, (0, pad_w, 0, pad_h), mode='reflect')
 
         x = self.norm1(x)
@@ -287,11 +184,13 @@ class WMB(nn.Module):
         input_dwt = self.DWT(x)
         # input_LL=A [B,C,H/2,W/2]   input_high0={V,H,D} [3B,C,H/2,W/2]
         input_LL, input_high = input_dwt[:n, ...], input_dwt[n:, ...]
-        input_LL, input_image = self.illu(input_LL)
-        input_high = self.mb(input_high)
+        LL_feat = self.LL_conv(input_LL)
+        high_feat = self.H_conv(input_high)
 
-        output = self.IWT(torch.cat((input_LL, input_high), dim=0))
+        output = self.IWT(torch.cat((LL_feat, high_feat), dim=0))
         output = inverse_data_transform(output)
+
+
 
         x = x + output
         if x.shape[2] != h or x.shape[3] != w:
@@ -360,6 +259,129 @@ class Upsample(nn.Module):
         return self.body(x)
 
 
+
+class LLBranch(nn.Module):
+    def __init__(self, in_ch, out_ch):
+        super().__init__()
+        self.conv1 = nn.Conv2d(in_ch, out_ch, kernel_size=1, bias=False)
+        self.conv2 = nn.Conv2d(out_ch, out_ch, kernel_size=3, padding=1, bias=False)
+        self.norm = nn.BatchNorm2d(out_ch)
+        self.act = nn.ReLU(inplace=True)
+    def forward(self, x_ll):
+        x = self.conv1(x_ll)               # [B, out_ch, H/2, W/2]
+        x = self.act(self.norm(self.conv2(x)))
+        return x
+
+class HighFreqBranch(nn.Module):
+    def __init__(self, in_ch, out_ch):
+        super().__init__()
+        # depthwise conv per subband
+        self.dwconv = nn.Conv2d(in_ch, in_ch, kernel_size=3, padding=1,
+                                groups=in_ch, bias=False)
+        # pointwise conv to fuse
+        self.pwconv = nn.Conv2d(in_ch, out_ch, kernel_size=1, bias=False)
+        self.norm = nn.BatchNorm2d(out_ch)
+        self.act = nn.ReLU(inplace=True)
+    def forward(self, x_high):
+        x = self.dwconv(x_high)
+        x = self.act(self.norm(self.pwconv(x)))
+        return x
+
+
+
+
+class WavVSSM(nn.Module):
+    def __init__(self,
+                 inp_channels=3,
+                 out_channels=3,
+                 dim=32,
+                 num_blocks=[1],
+                 heads=[1, 2, 4, 8],
+                 ffn_expansion_factor=2.66,
+                 bias=False,
+                 LayerNorm_type='WithBias',
+                 attention=True,
+                 skip=False,
+                 e_vssm=None
+                 ):
+        super(WavVSSM, self).__init__()
+
+        self.estimator = Illumination_Estimator(dim)
+
+        self.coefficient = nn.Parameter(torch.Tensor(np.ones((4, 2, int(int(dim * 2 * 4))))),
+                                        requires_grad=attention)
+
+        self.patch_embed = OverlapPatchEmbed(inp_channels, dim)
+        self.patch_embed_mask = OverlapPatchEmbed(1, dim)
+
+        self.sim = nn.Sequential(*[WMB(dim=int(dim),
+                                       ffn_expansion_factor=ffn_expansion_factor,
+                                       bias=bias, LayerNorm_type=LayerNorm_type) for i in range(num_blocks[0])])
+
+        self.down_0 = Downsample(dim)
+        self.encoder_level0_0 = nn.Sequential(*[WMB(dim=int(dim),
+                                                    ffn_expansion_factor=ffn_expansion_factor,
+                                                    bias=bias, LayerNorm_type=LayerNorm_type)
+                                                for i in range(num_blocks[0])])
+        self.norm0 = nn.LayerNorm(dim, eps=1e-6)
+
+        self.down_1 = Downsample(int(dim * 2))
+
+        self.encoder_level1_0 = nn.Sequential(*[WMB(dim=int(dim * 2),
+                                                    ffn_expansion_factor=ffn_expansion_factor,
+                                                    bias=bias, LayerNorm_type=LayerNorm_type)
+                                                for i in range(num_blocks[1])])
+        self.norm1 = nn.LayerNorm(dim * 2, eps=1e-6)
+
+        self.down_2 = Downsample(int(dim * 4))
+        self.encoder_level2_0 = nn.Sequential(*[WMB(dim=int(dim * 2 * 2),
+                                                ffn_expansion_factor=ffn_expansion_factor, bias=bias,
+                                                LayerNorm_type=LayerNorm_type) for i in range(num_blocks[2])])
+        self.norm2 = nn.LayerNorm(dim * 2 * 2, eps=1e-6)
+
+        self.down_3 = Downsample(int(dim * 2 * 4))
+        self.encoder_level3_0 = nn.Sequential(*[WMB(dim=int(dim * 2 *4),
+                                                    ffn_expansion_factor=ffn_expansion_factor, bias=bias,
+                                                    LayerNorm_type=LayerNorm_type) for i in range(num_blocks[3])])
+        self.norm3 = nn.LayerNorm(dim * 2 *4, eps=1e-6)
+
+        self.latent = blocks.FFAB(int(dim * 2 * 4))
+
+        self.FFAB0 = blocks.ProcessBlock(int(dim))
+        self.FFAB1 = blocks.ProcessBlock(int(dim * 2))
+        self.FFAB2 = blocks.ProcessBlock(int(dim * 4))
+        self.FFAB3 = blocks.ProcessBlock(int(dim * 2 * 4))
+
+        self.e_vssm = e_vssm
+
+
+        self.wave_vssm = nn.ModuleList([
+        nn.Sequential(OrderedDict(blocks=nn.Sequential(self.encoder_level0_0, self.FFAB0, self.e_vssm.layers[0].blocks), downsample=self.down_0, norm_layer=self.norm0)),
+        nn.Sequential(OrderedDict(blocks=nn.Sequential(self.encoder_level1_0, self.FFAB1, self.e_vssm.layers[1].blocks), downsample=self.down_1, norm_layer=self.norm1)),
+        nn.Sequential(OrderedDict(blocks=nn.Sequential(self.encoder_level2_0, self.FFAB2, self.e_vssm.layers[2].blocks), downsample=self.down_2, norm_layer=self.norm2)),
+        nn.Sequential(OrderedDict(blocks=nn.Sequential(self.encoder_level3_0, self.FFAB3, self.e_vssm.layers[3].blocks), downsample=self.down_3, norm_layer=self.norm3)),
+        ])
+
+    def forward(self, inp_img):
+        illu_fea, illu_map = self.estimator(inp_img)
+        inp_img = inp_img * illu_map + inp_img
+        inp_enc_encoder0 = self.patch_embed(inp_img)
+
+        inp_enc_level0 = self.encoder_level0_0(inp_enc_encoder0)
+        inp_enc_FFAB0 = self.FFAB0(inp_enc_level0)
+
+        inp_enc_level1 = self.encoder_level1_0(inp_enc_FFAB0)
+        inp_enc_FFAB1 = self.FFAB1(inp_enc_level1)
+
+        inp_enc_level2 = self.encoder_level2_0(inp_enc_FFAB1)
+        inp_enc_FFAB2 = self.FFAB2(inp_enc_level2)
+
+        inp_enc_level3 = self.encoder_level3_0(inp_enc_FFAB2)
+        inp_enc_FFAB3 = self.FFAB3(inp_enc_level3)
+
+        return inp_enc_FFAB3
+
+
 class Illumination_Estimator(nn.Module):
     def __init__(
             self, n_fea_middle, n_fea_in=4, n_fea_out=3):  # __init__部分是内部属性，而forward的输入才是外部输入
@@ -387,106 +409,6 @@ class Illumination_Estimator(nn.Module):
         illu_fea = self.depth_conv(x_1)
         illu_map = self.conv2(illu_fea)
         return illu_fea, illu_map
-
-
-
-
-class WavMamba(nn.Module):
-    def __init__(self,
-                 inp_channels=3,
-                 out_channels=3,
-                 dim=32,
-                 num_blocks=[1],
-                 heads=[1, 2, 4, 8],
-                 ffn_expansion_factor=2.66,
-                 bias=False,
-                 LayerNorm_type='WithBias',
-                 attention=True,
-                 skip=False
-                 ):
-        super(WavMamba, self).__init__()
-
-        self.estimator = Illumination_Estimator(dim)
-
-        self.coefficient = nn.Parameter(torch.Tensor(np.ones((4, 2, int(int(dim * 2 * 4))))),
-                                        requires_grad=attention)
-
-        self.patch_embed = OverlapPatchEmbed(inp_channels, dim)
-        self.patch_embed_mask = OverlapPatchEmbed(1, dim)
-
-        self.sim = nn.Sequential(*[WMB(dim=int(dim),
-                                       ffn_expansion_factor=ffn_expansion_factor,
-                                       bias=bias, LayerNorm_type=LayerNorm_type) for i in range(num_blocks[0])])
-
-        self.down_0 = Downsample(dim)
-        self.encoder_level0_0 = nn.Sequential(*[WMB(dim=int(dim),
-                                                    ffn_expansion_factor=ffn_expansion_factor,
-                                                    bias=bias, LayerNorm_type=LayerNorm_type)
-                                                for i in range(num_blocks[0])])
-        self.norm0 = nn.LayerNorm(dim, eps=1e-6)
-
-        self.down_1 = Downsample(int(dim * 2))
-
-        self.encoder_level1_0 = nn.Sequential(*[WMB(dim=int(dim * 2),
-                                                    ffn_expansion_factor=ffn_expansion_factor,
-                                                    bias=bias, LayerNorm_type=LayerNorm_type)
-                                                for i in range(num_blocks[0])])
-        self.norm1 = nn.LayerNorm(dim * 2, eps=1e-6)
-
-        self.down_2 = Downsample(int(dim * 4))
-        self.encoder_level2_0 = nn.Sequential(*[WMB(dim=int(dim * 2 * 2),
-                                                ffn_expansion_factor=ffn_expansion_factor, bias=bias,
-                                                LayerNorm_type=LayerNorm_type) for i in range(num_blocks[1])])
-        self.norm2 = nn.LayerNorm(dim * 2 * 2, eps=1e-6)
-
-        self.down_3 = Downsample(int(dim * 2 * 4))
-        self.encoder_level3_0 = nn.Sequential(*[WMB(dim=int(dim * 2 *4),
-                                                    ffn_expansion_factor=ffn_expansion_factor, bias=bias,
-                                                    LayerNorm_type=LayerNorm_type) for i in range(num_blocks[2])])
-        self.norm3 = nn.LayerNorm(dim * 2 *4, eps=1e-6)
-
-        self.latent = blocks.FFAB(int(dim * 2 * 4))
-
-        self.FFAB0 = blocks.ProcessBlock(int(dim))
-        self.FFAB1 = blocks.ProcessBlock(int(dim * 2))
-        self.FFAB2 = blocks.ProcessBlock(int(dim * 4))
-        self.FFAB3 = blocks.ProcessBlock(int(dim * 2 * 4))
-
-
-        self.wave_mamba = nn.ModuleList([
-        nn.Sequential(OrderedDict(blocks=nn.Sequential(self.encoder_level0_0, self.FFAB0), downsample=self.down_0, norm_layer=self.norm0)),
-        nn.Sequential(OrderedDict(blocks=nn.Sequential(self.encoder_level1_0, self.FFAB1), downsample=self.down_1, norm_layer=self.norm1)),
-        nn.Sequential(OrderedDict(blocks=nn.Sequential(self.encoder_level2_0, self.FFAB2), downsample=self.down_2, norm_layer=self.norm2)),
-        nn.Sequential(OrderedDict(blocks=nn.Sequential(self.encoder_level3_0, self.FFAB3), downsample=self.down_3, norm_layer=self.norm3)),
-        ])
-
-    def forward(self, inp_img):
-        illu_fea, illu_map = self.estimator(inp_img)
-        inp_img = inp_img * illu_map + inp_img
-        inp_enc_encoder0 = self.patch_embed(inp_img)
-
-        ## 可以跟downsampling 融合在这里，只要维度相同，即把downsampling加在这一步前面
-        inp_enc_level0 = self.encoder_level0_0(inp_enc_encoder0)
-        inp_enc_FFAB0 = self.FFAB0(inp_enc_level0)
-
-        inp_enc_level1 = self.encoder_level1_0(inp_enc_FFAB0)
-        inp_enc_FFAB1 = self.FFAB1(inp_enc_level1)
-
-        inp_enc_level2 = self.encoder_level2_0(inp_enc_FFAB1)
-        inp_enc_FFAB2 = self.FFAB2(inp_enc_level2)
-
-        inp_enc_level3 = self.encoder_level3_0(inp_enc_FFAB2)
-        inp_enc_FFAB3 = self.FFAB3(inp_enc_level3)
-
-        return inp_enc_FFAB3
-
-        # def make_module(num_layer=0, estimator=False, encoder=None, FFAB=None):
-        #     if estimator == True:
-        #         module = nn
-        #     else:
-        #         module = nn.Sequential(encoder, FFAB)
-
-
 
 
 

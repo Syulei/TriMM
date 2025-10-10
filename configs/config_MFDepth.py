@@ -30,7 +30,7 @@ C.gt_transform = False
 C.x_root_folder = osp.join(C.dataset_path, 'Modal')
 C.x_format = '.png'
 C.x_is_single_channel = True # True for raw depth, thermal and aolp/dolp(not aolp/dolp tri) input
-C.train_source = osp.join(C.dataset_path, "train2.txt")
+C.train_source = osp.join(C.dataset_path, "train.txt")
 C.eval_source = osp.join(C.dataset_path, "val.txt")
 C.test_source = osp.join(C.dataset_path, "test.txt")
 C.depth_root_folder = osp.join(C.dataset_path, 'Depth')
@@ -39,8 +39,8 @@ C.depth_is_single_channel = False
 
 C.is_test = False
 C.num_train_imgs = 2
-C.num_eval_imgs = 2
-C.num_test_imgs = 2
+C.num_eval_imgs = 0
+C.num_test_imgs = 393
 C.num_classes = 9
 C.class_names =  ['unlabeled', 'car', 'person', 'bike', 'curve', 'car stop', 'guardrail', 'color cone', 'bump']
 
@@ -55,9 +55,9 @@ C.norm_mean = np.array([0.485, 0.456, 0.406])
 C.norm_std = np.array([0.229, 0.224, 0.225])
 
 """ Settings for network, this would be different for each kind of model"""
-C.backbone = 'sigma_tiny' # sigma_tiny / sigma_small / sigma_base
+C.backbone = 'trimm'
 C.pretrained_model = None # do not need to change
-C.decoder = 'MambaDecoder' # 'MLPDecoder'
+C.decoder = 'deeplabv3+' # 'MLPDecoder'
 C.decoder_embed_dim = 512
 C.optimizer = 'AdamW'
 
@@ -66,7 +66,7 @@ C.lr = 6e-5
 C.lr_power = 0.9
 C.momentum = 0.9
 C.weight_decay = 0.01
-C.batch_size = 1
+C.batch_size = 2
 C.nepochs = 500
 C.niters_per_epoch = C.num_train_imgs // C.batch_size  + 1
 C.num_workers = 1
@@ -112,5 +112,3 @@ if __name__ == '__main__':
         '-tb', '--tensorboard', default=False, action='store_true')
     args = parser.parse_args()
 
-    if args.tensorboard:
-        open_tensorboard()

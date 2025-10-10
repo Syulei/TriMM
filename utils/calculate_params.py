@@ -5,7 +5,7 @@ import os
 path_now = sys.path[0]
 sys.path.insert(0, os.path.join(path_now, '../'))
 from models.builder import EncoderDecoder as segmodel
-from configs.config_MFNet import config
+from configs.config_MFDepth import config
 import torch.nn as nn
 from fvcore.nn import FlopCountAnalysis, parameter_count_table
 

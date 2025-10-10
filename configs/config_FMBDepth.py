@@ -19,7 +19,7 @@ C.abs_dir = osp.realpath(".")
 # Dataset config
 """Dataset Path"""
 C.dataset_name = 'FMBDepth'
-C.dataset_path = osp.join(C.root_dir, 'datasets', 'FMBDepth_test')
+C.dataset_path = osp.join(C.root_dir, 'datasets', 'FMBDepth')
 C.rgb_root_folder = osp.join(C.dataset_path, 'RGB')
 C.rgb_format = '.png'
 C.gt_root_folder = osp.join(C.dataset_path, 'Label')

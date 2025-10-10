@@ -5,20 +5,34 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8b4615a1-fc8d-4211-baf2-6d79a7bcb7e6" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/configs/config_FMBDepth.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/configs/config_KPDepth.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/dataloader/RGBXMultiScaleFilter.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/models/encoders/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/predict_demo.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/models/decoders/deeplabv3Trim.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/configs/config_FMBDepth.py" beforeDir="false" afterPath="$PROJECT_DIR$/configs/config_FMBDepth.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/configs/config_MFDepth.py" beforeDir="false" afterPath="$PROJECT_DIR$/configs/config_MFDepth.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/configs/config_MFNet.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/configs/config_nyu.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/configs/config_pst900.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/configs/config_sunrgbd.py" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/dataloader/RGBXDataset.py" beforeDir="false" afterPath="$PROJECT_DIR$/dataloader/RGBXDataset.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/engine/engine.py" beforeDir="false" afterPath="$PROJECT_DIR$/engine/engine.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dataloader/RGBXMultiScaleFilter.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/eval.py" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/models/encoders/Wmamba/WavMamba.py" beforeDir="false" afterPath="$PROJECT_DIR$/models/encoders/Wmamba/WavMamba.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/builder.py" beforeDir="false" afterPath="$PROJECT_DIR$/models/builder.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/decoders/UPernet.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/encoders/SVSSM.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/encoders/Wmamba/WavMamba.py" beforeDir="false" afterPath="$PROJECT_DIR$/models/encoders/Wmamba/WavVSSM.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/encoders/Wmamba/blocks.py" beforeDir="false" afterPath="$PROJECT_DIR$/models/encoders/Wmamba/blocks.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/encoders/Wmamba/wavelet_utils.py" beforeDir="false" afterPath="$PROJECT_DIR$/models/encoders/Wmamba/wavelet_utils.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/models/encoders/conv_module.py" beforeDir="false" afterPath="$PROJECT_DIR$/models/encoders/conv_module.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/encoders/dual_vmamba.py" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/models/encoders/tri_mamba.py" beforeDir="false" afterPath="$PROJECT_DIR$/models/encoders/tri_mamba.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/models/encoders/vmamba.py" beforeDir="false" afterPath="$PROJECT_DIR$/models/encoders/vmamba.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/predict_demo.py" beforeDir="false" afterPath="$PROJECT_DIR$/predict_demo.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pretrained/vmamba/vssmbase_dp06_ckpt_epoch_241.pth" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/pretrained/vmamba/vssmsmall_dp03_ckpt_epoch_238.pth" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/pretrained/vmamba/vssmtiny_dp01_ckpt_epoch_292.pth" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/train.py" beforeDir="false" afterPath="$PROJECT_DIR$/train.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/calculate_params.py" beforeDir="false" afterPath="$PROJECT_DIR$/utils/calculate_params.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/utils/pyt_utils.py" beforeDir="false" afterPath="$PROJECT_DIR$/utils/pyt_utils.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/utils/visualize.py" beforeDir="false" afterPath="$PROJECT_DIR$/utils/visualize.py" afterDir="false" />
     </list>
@@ -45,35 +59,38 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Python.RGBXMultiScaleFilter.executor&quot;: &quot;Debug&quot;,
-    &quot;Python.main.executor&quot;: &quot;Run&quot;,
-    &quot;Python.partitionFMB.executor&quot;: &quot;Run&quot;,
-    &quot;Python.partitionMFDepth.executor&quot;: &quot;Run&quot;,
-    &quot;Python.predict_demo.executor&quot;: &quot;Run&quot;,
-    &quot;Python.train.executor&quot;: &quot;Debug&quot;,
-    &quot;Python.visualize.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/siu/Lab/25Spring/TriMamba/utils&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Python.RGBXMultiScaleFilter.executor": "Debug",
+    "Python.main.executor": "Run",
+    "Python.partitionFMB.executor": "Run",
+    "Python.partitionMFDepth.executor": "Run",
+    "Python.predict_demo.executor": "Run",
+    "Python.train.executor": "Debug",
+    "Python.visualize.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "/home/siu/Lab/25Spring/TriMM submission/models/decoders",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/models/decoders" />
+      <recent name="$PROJECT_DIR$/datasets/FMBDepth" />
       <recent name="$PROJECT_DIR$/utils" />
       <recent name="$PROJECT_DIR$/models/encoders/Wmamba" />
       <recent name="$PROJECT_DIR$/configs" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/log_final/log_mfnet/log_FMBDepth_sigma_tiny_cromb_conmb_cvssdecoder/checkpoint" />
       <recent name="$PROJECT_DIR$/log_final/log_mfnet/log_FMBDepth_sigma_tiny_cromb_conmb_cvssdecoder" />
     </key>
   </component>
@@ -206,8 +223,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-PY-251.25410.159" />
-        <option value="bundled-python-sdk-e0ed3721d81e-36ea0e71a18c-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-251.25410.159" />
+        <option value="bundled-js-predefined-d6986cc7102b-3aa1da707db6-JavaScript-PY-252.26830.99" />
+        <option value="bundled-python-sdk-164cda30dcd9-0af03a5fa574-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-252.26830.99" />
       </set>
     </attachedChunks>
   </component>
@@ -233,7 +250,13 @@
       <workItem from="1746542067286" duration="283000" />
       <workItem from="1746545927160" duration="69019000" />
       <workItem from="1748460679798" duration="1852000" />
-      <workItem from="1748974089782" duration="23520000" />
+      <workItem from="1748974089782" duration="99517000" />
+      <workItem from="1752950027605" duration="17178000" />
+      <workItem from="1753468372800" duration="20374000" />
+      <workItem from="1754677111429" duration="27245000" />
+      <workItem from="1759953503354" duration="12035000" />
+      <workItem from="1760024435771" duration="2996000" />
+      <workItem from="1760118693761" duration="2977000" />
     </task>
     <servers />
   </component>
@@ -256,22 +279,22 @@
       <breakpoints>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/vmamba.py</url>
-          <line>252</line>
+          <line>201</line>
           <option name="timeStamp" value="1" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/train.py</url>
-          <line>47</line>
+          <line>46</line>
           <option name="timeStamp" value="12" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/vmamba.py</url>
-          <line>539</line>
+          <line>481</line>
           <option name="timeStamp" value="18" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/vmamba.py</url>
-          <line>2515</line>
+          <line>2455</line>
           <option name="timeStamp" value="20" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
@@ -281,62 +304,57 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/vmamba.py</url>
-          <line>1405</line>
+          <line>1347</line>
           <option name="timeStamp" value="51" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
-          <line>203</line>
+          <line>181</line>
           <option name="timeStamp" value="52" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
-          <line>133</line>
+          <line>127</line>
           <option name="timeStamp" value="53" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
-          <line>213</line>
-          <option name="timeStamp" value="54" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
-          <line>194</line>
+          <line>174</line>
           <option name="timeStamp" value="62" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/train.py</url>
-          <line>262</line>
+          <line>250</line>
           <option name="timeStamp" value="75" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/train.py</url>
-          <line>303</line>
+          <line>281</line>
           <option name="timeStamp" value="76" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/train.py</url>
-          <line>416</line>
+          <line>371</line>
           <option name="timeStamp" value="78" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/train.py</url>
-          <line>431</line>
+          <line>386</line>
           <option name="timeStamp" value="79" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/train.py</url>
-          <line>434</line>
+          <line>389</line>
           <option name="timeStamp" value="80" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/builder.py</url>
-          <line>166</line>
+          <line>119</line>
           <option name="timeStamp" value="82" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/train.py</url>
-          <line>214</line>
+          <line>202</line>
           <option name="timeStamp" value="83" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
@@ -351,23 +369,13 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/train.py</url>
-          <line>146</line>
+          <line>136</line>
           <option name="timeStamp" value="86" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/utils/pyt_utils.py</url>
-          <line>169</line>
-          <option name="timeStamp" value="88" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/utils/pyt_utils.py</url>
           <line>179</line>
           <option name="timeStamp" value="95" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/utils/pyt_utils.py</url>
-          <line>177</line>
-          <option name="timeStamp" value="96" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/engine/engine.py</url>
@@ -381,13 +389,8 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/dataloader/RGBXDataset.py</url>
-          <line>308</line>
+          <line>146</line>
           <option name="timeStamp" value="108" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/dataloader/RGBXDataset.py</url>
-          <line>355</line>
-          <option name="timeStamp" value="109" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/utils/pyt_utils.py</url>
@@ -396,68 +399,63 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/main.py</url>
-          <line>32</line>
+          <line>27</line>
           <option name="timeStamp" value="112" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/predict_demo.py</url>
-          <line>73</line>
+          <line>69</line>
           <option name="timeStamp" value="114" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/predict_demo.py</url>
-          <line>107</line>
+          <line>103</line>
           <option name="timeStamp" value="119" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/utils/visualize.py</url>
-          <line>100</line>
+          <line>118</line>
           <option name="timeStamp" value="120" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/models/encoders/Wmamba/WavMamba.py</url>
-          <line>341</line>
-          <option name="timeStamp" value="121" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/models/encoders/Wmamba/WavMamba.py</url>
-          <line>359</line>
-          <option name="timeStamp" value="122" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/vmamba.py</url>
-          <line>1679</line>
+          <line>1621</line>
           <option name="timeStamp" value="128" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
-          <line>156</line>
+          <line>145</line>
           <option name="timeStamp" value="129" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
-          <line>171</line>
+          <line>156</line>
           <option name="timeStamp" value="130" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/models/encoders/Wmamba/WavMamba.py</url>
-          <line>480</line>
-          <option name="timeStamp" value="132" />
+          <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
+          <line>115</line>
+          <option name="timeStamp" value="139" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/models/encoders/Wmamba/WavMamba.py</url>
-          <line>299</line>
-          <option name="timeStamp" value="133" />
+          <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
+          <line>192</line>
+          <option name="timeStamp" value="142" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/dataloader/RGBXMultiScaleFilter.py</url>
-          <line>178</line>
-          <option name="timeStamp" value="137" />
+          <url>file://$PROJECT_DIR$/models/encoders/tri_mamba.py</url>
+          <line>189</line>
+          <option name="timeStamp" value="143" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/dataloader/RGBXMultiScaleFilter.py</url>
-          <line>180</line>
-          <option name="timeStamp" value="138" />
+          <url>file://$PROJECT_DIR$/models/encoders/vmamba.py</url>
+          <line>1964</line>
+          <option name="timeStamp" value="146" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/train.py</url>
+          <line>101</line>
+          <option name="timeStamp" value="147" />
         </line-breakpoint>
       </breakpoints>
       <default-breakpoints>
@@ -471,14 +469,15 @@
   </component>
   <component name="com.intellij.coverage.CoverageDataManagerImpl">
     <SUITE FILE_PATH="coverage/CustomMamba$main.coverage" NAME="main Coverage Results" MODIFIED="1739224784839" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
-    <SUITE FILE_PATH="coverage/TriMamba$visualize.coverage" NAME="visualize Coverage Results" MODIFIED="1746582850391" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/utils" />
-    <SUITE FILE_PATH="coverage/Sigma$train.coverage" NAME="train Coverage Results" MODIFIED="1736805339403" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
     <SUITE FILE_PATH="coverage/TriMamba$predict_demo.coverage" NAME="predict_demo Coverage Results" MODIFIED="1746562924883" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
-    <SUITE FILE_PATH="coverage/TriMamba$train.coverage" NAME="train Coverage Results" MODIFIED="1741728511773" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TriMamba$main.coverage" NAME="main Coverage Results" MODIFIED="1753555713113" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
     <SUITE FILE_PATH="coverage/TriMamba$RGBXMultiScaleFilter.coverage" NAME="RGBXMultiScaleFilter Coverage Results" MODIFIED="1747324141305" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/dataloader" />
+    <SUITE FILE_PATH="coverage/CustomMamba$train.coverage" NAME="train Coverage Results" MODIFIED="1738699590462" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TriMamba$visualize.coverage" NAME="visualize Coverage Results" MODIFIED="1746582850391" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/utils" />
+    <SUITE FILE_PATH="coverage/TriMM_submission$main.coverage" NAME="main Coverage Results" MODIFIED="1760031583771" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/TriMamba$train.coverage" NAME="train Coverage Results" MODIFIED="1741728511773" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
     <SUITE FILE_PATH="coverage/TriMamba$partitionMFDepth.coverage" NAME="partitionMFDepth Coverage Results" MODIFIED="1741968146633" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/utils" />
     <SUITE FILE_PATH="coverage/TriMamba$partitionFMB.coverage" NAME="partitionFMB Coverage Results" MODIFIED="1746551338023" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/../../Dataset/FMBdataset" />
-    <SUITE FILE_PATH="coverage/TriMamba$main.coverage" NAME="main Coverage Results" MODIFIED="1747326532284" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
-    <SUITE FILE_PATH="coverage/CustomMamba$train.coverage" NAME="train Coverage Results" MODIFIED="1738699590462" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/Sigma$train.coverage" NAME="train Coverage Results" MODIFIED="1736805339403" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
   </component>
 </project>
